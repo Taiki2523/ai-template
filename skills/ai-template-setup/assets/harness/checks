@@ -1,0 +1,4 @@
+# shared: はローカルと CI、ci: は CI のみ、接頭辞なしはローカルのみ。
+shared: test -s .specify/memory/constitution.md && ! grep -Eq '\[(PROJECT_NAME|PRINCIPLE_[0-9]+_[A-Z_]+)\]' .specify/memory/constitution.md
+shared: for skill in constitution specify plan tasks implement; do test -s ".agents/skills/speckit-$skill/SKILL.md" || exit 1; done
+shared: grep -Fq 'harness/verify.sh' AGENTS.md && grep -Fq 'harness/verify.sh' README.md

@@ -1,0 +1,34 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+script = Path(__file__).resolve().parents[1] / "skills/ai-template-setup/scripts/project.py"
+spec = importlib.util.spec_from_file_location("project", script)
+project = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(project)
+
+
+class InstallTest(unittest.TestCase):
+    def test_install_and_repeat(self):
+        for existing in (False, True):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                stage = root / "stage"
+                for rel in project.REQUIRED:
+                    (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (stage / rel).write_text("fixture")
+                if existing:
+                    (root / "AGENTS.md").write_text("existing")
+                project.run("plan", root, stage)
+                self.assertFalse((root / ".specify").exists())
+                project.run("apply", root, stage)
+                rules = (root / "AGENTS.md").read_bytes()
+                if existing:
+                    self.assertTrue(rules.startswith(b"existing\n"))
+                project.run("apply", root, stage)
+                self.assertEqual((root / "AGENTS.md").read_bytes(), rules)
+                project.run("verify", root)
+                (root / project.REQUIRED[0]).unlink()
+                with self.assertRaises(ValueError):
+                    project.run("verify", root)
