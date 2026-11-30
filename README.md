@@ -3,3 +3,25 @@
 対象プロジェクトで開発エージェントに「このディレクトリを ai-template の手順で初期化して」と依頼し、このREADMEと同じ版の [環境構築手順](SETUP.md) を読ませてください。エージェントはリンク先も取得してから作業を開始します。GitHub経由で読めない場合は同じコミットのローカルコピーの両ファイルを使用し、取得元と版を報告してください。
 
 初期化の成果物は、対象プロジェクトのSpec Kit、開発規約、検証ハーネス、検証結果、引き継ぎです。利用者が説明するアプリは、必要な環境と検証方法を選ぶための入力です。機能の実装は、初期化結果を渡し、利用者が次の開発タスクを依頼してから開始します。
+
+## Codex Skills で導入する
+
+Node.js と npx を用意し、このリポジトリのチェックアウトで次を実行する。
+
+```sh
+npx skills add . -a codex -g
+```
+
+GitHub の既定ブランチにこの版が公開された後は `npx skills add Taiki2523/ai-template -a codex -g` で導入できる。対象プロジェクトで Codex を開き、`$ai-template-setup このプロジェクトにAI駆動開発環境を構築して` と依頼する。調査だけなら `$ai-template-audit`、導入後の確認は `$ai-template-verify` を使う。セットアップには Python 3、Git、uvx と初回の公式配布元へのアクセスが必要。Linux / WSL2 と Codex 用 Spec Kit v1.4.3 を対象とする。既存構成との衝突時は報告されたパスを確認し、調整後に再実行する。CI/CD・Git運用・Secrets管理の専用 Skill は後続フェーズ。
+
+配布仕様は [Codex Skills](https://developers.openai.com/codex/skills) と [Skills CLI](https://github.com/vercel-labs/skills) を参照。
+
+セットアップは対象プロジェクトの README と AGENTS.md に検証入口を記載します。`./harness/verify.sh` は `harness/checks` に列挙した必須コマンドをルートで順番に実行します。失敗時はコマンド、終了コード、出力を表示します。`./harness/verify.sh ci` では `shared: ` と `ci: ` の行を実行します。通常実行では `shared: ` と接頭辞なしの行を実行します。対象チェックがない場合も非ゼロで終了します。
+
+対象ルートの Git 作業ツリーは必須。未初期化なら適用時に `git init` を実行する。既存の作業ツリーは再利用し、親リポジトリ配下では作業先を確認する。検証ハーネスでルートの一致、追跡済みの未ステージ差分とステージ済み差分の `git diff --check` を確認する。
+
+Git 運用の必須検証には Python 3.9 以上、GitHub.com の origin、認証済み gh、既定ブランチの最新コミットを含むローカル履歴が必要です。作業ブランチは `feat/station-search` などの type/topic 形式、コミット件名は `feat(search): 駅検索を追加` などの形式です。type は feat、fix、docs、style、refactor、perf、test、build、ci、chore、revert に対応します。既定ブランチ上では変更のない最新のチェックアウトのみ合格します。作業ブランチでは既定ブランチに含まれていない全コミットを検査します。
+
+公開 GitHub リポジトリでは、既定ブランチに対して、バイパス対象のない有効な PR ruleset、または管理者にも適用する従来の PR 保護を設定し、承認を1件以上必須にします。非公開リポジトリでは保護設定なしで第10チェックに合格します。公開範囲を確認できない場合や、公開リポジトリで保護を確認できない場合は検証失敗です。原因の調査には `python3 harness/git-policy.py changes` と `python3 harness/git-policy.py protection` を個別に実行します。
+
+プロジェクト開始時はルートの 要件定義書.md を所定の7節で記入し、`$grilling` で壁打ちする。利用者が内容に合意した後に決定事項と合意日を記録し、`python3 harness/requirements.py` が通ってから機能仕様の作成に進む。 雛形は ai-template-setup の assets/要件定義書.md を使う。

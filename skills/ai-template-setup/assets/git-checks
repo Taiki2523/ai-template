@@ -1,0 +1,6 @@
+test "$(git rev-parse --show-toplevel)" = "$(pwd -P)"
+git diff --check
+git diff --cached --check
+python3 harness/git-policy.py changes
+python3 harness/git-policy.py protection
+shared: python3 harness/requirements.py
