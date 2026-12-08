@@ -2,7 +2,7 @@
 
 Claude Code と Codex の両方に適用する。作業の進め方と分担は `CLAUDE.md` に置く。
 
-- 仕様・計画・タスクは Spec Kit で管理する。
+- 仕様・計画・タスクは Spec Kit で管理する。脆弱性の修正は `vulnerability-response` Skill の判定に従う。
 - JSONをターミナルに表示するときは `jq` を使う。ファイル全体は `jq . path/to/file.json`、コマンドが返すJSONは `command | jq .` で表示する。
 - 作業ブランチは type/topic、コミット件名は type(scope): summary（scope 省略可）とする。
 - 既定ブランチへの変更は直接 push せず PR を経由し、利用者本人がマージする。他者の承認は不要。

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # PR は新しい実行が始まれば古い方を止める。それ以外は実行ごとに分ける。
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   dependency-review:
     # 非公開リポジトリでは GitHub Code Security（有料）が必要。契約がある場合は if を削除する。
