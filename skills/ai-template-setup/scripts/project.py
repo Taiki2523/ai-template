@@ -1,5 +1,6 @@
 """Plan, install, and verify the project foundation. Run from the target root."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -28,6 +29,12 @@ REQUIRED = [Path(".specify/memory/constitution.md")] + [
 ]
 # (ファイル, 既にあれば追記しない行, assets/rules の雛形を使うか)
 RULES = (("AGENTS.md", "# 共通ルール"), ("CLAUDE.md", "# Claude の進め方"))
+
+# 同じ内容を確認する旧版の行があれば、テンプレートの行を追記しない。
+COVERED_BY = {
+    'shared: for skill in constitution specify plan tasks implement; do test -s ".claude/skills/speckit-$skill/SKILL.md" || exit 1; done':
+    'shared: for skill in constitution specify plan tasks implement; do test -s ".agents/skills/speckit-$skill/SKILL.md" && test -s ".claude/skills/speckit-$skill/SKILL.md" || exit 1; done',
+}
 
 def safe_path(root, rel):
     path = root
@@ -83,7 +90,8 @@ def run(mode, root, stage=None, record_version=False):
         additions.append((readme, "## 開発環境\n\nClaude Code で `/ai-template-setup`（Codex では `$ai-template-setup`）を呼ぶと再設定できます。検証は `./harness/verify.sh` で実行します。"))
     checks = safe_path(root, Path("harness/checks"))
     configured = checks.read_text().splitlines() if checks.is_file() else []
-    commands = [c for c in (assets / "required-checks").read_text().splitlines() if c not in configured]
+    commands = [c for c in (assets / "required-checks").read_text().splitlines()
+                if c not in configured and COVERED_BY.get(c) not in configured]
     if commands:
         additions.append((checks, "\n".join(commands)))
     missing = []
@@ -109,6 +117,26 @@ def run(mode, root, stage=None, record_version=False):
         if not dest.exists():
             missing.append((assets / rel, dest))
             print(f"不足: {rel}")
+    # Feature がある対象は移行が必要なため、永続仕様の目次を置かない。
+    index = Path("docs/specs/README.md")
+    # リンクされた specs/ は辿らず、手動の移行が必要な既存構成として扱う。
+    specs = root / "specs"
+    if not specs.is_symlink() and not any(p.is_dir() for p in specs.glob("*")) and not safe_path(root, index).is_file():
+        # 途中まで適用して失敗しないよう、書き込む前に競合を調べる。
+        for rel in (index, *index.parents):
+            path = safe_path(root, rel)
+            if path.exists() and (rel == index or not path.is_dir()):
+                raise ValueError(f"配置先が競合: {rel}")
+        missing.append((assets / index, root / index))
+        print(f"不足: {index}")
+    options = safe_path(root, Path(".specify/init-options.json"))
+    if options.is_file():
+        timestamp = json.loads(options.read_text()).get("feature_numbering") == "timestamp"
+    else:
+        # --stage から生成する設定は、apply で timestamp にする。
+        timestamp = bool(stage) and (stage / ".specify/init-options.json").is_file()
+    if record_version and not timestamp:
+        print("要対応: .specify/init-options.json の feature_numbering を timestamp にする")
     for skill in BUNDLED:
         source_dir = assets / "skills" / skill
         base = Path(".agents/skills") / skill
@@ -135,6 +163,10 @@ def run(mode, root, stage=None, record_version=False):
     if mode == "verify":
         if additions or missing or links:
             raise ValueError("README・規約・ハーネスの構成が不足")
+        if safe_path(root, index).is_file():
+            agents = safe_path(root, Path("AGENTS.md")).read_text().splitlines()
+            if "## 仕様のライフサイクル" not in agents:
+                raise ValueError("AGENTS.md に「仕様のライフサイクル」を追加してください (CHANGELOG の導入先の作業)")
         check(root)
         print("PASS: Spec Kit と Claude Code・Codex の構成")
         return
@@ -159,6 +191,10 @@ def run(mode, root, stage=None, record_version=False):
                 else:
                     missing.append((source, dest))
                     print(f"追加: {rel}")
+                    if rel == Path(".specify/init-options.json"):
+                        if not isinstance(json.loads(source.read_text()), dict):
+                            raise ValueError(f"設定の形式が不正: {rel}")
+                        print("変更: 追加する init-options.json の feature_numbering は timestamp にする")
     else:
         check(root)
     for dest, content in additions:
@@ -170,8 +206,14 @@ def run(mode, root, stage=None, record_version=False):
                 raise ValueError("git init 後に作業ツリーを確認できません")
         for source, dest in missing:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            with dest.open("xb") as output, source.open("rb") as data:
-                shutil.copyfileobj(data, output)
+            data = source.read_bytes()
+            # 新しく生成する設定だけ、採番を timestamp にする。
+            if dest == root / ".specify/init-options.json":
+                options = json.loads(data)
+                options["feature_numbering"] = "timestamp"
+                data = (json.dumps(options, indent=2) + "\n").encode()
+            with dest.open("xb") as output:
+                output.write(data)
             shutil.copymode(source, dest)
         for link, target in links:
             link.parent.mkdir(parents=True, exist_ok=True)
