@@ -53,7 +53,7 @@ Spec Kit は変更ごとに Feature ディレクトリを作る。継続開発�
 2. 反映先の領域を選び、永続仕様の変更案を作る
 3. 既存の記述と矛盾する点を一覧にする。仕様の判断は利用者に確認する
 4. 利用者の確認後、永続仕様を更新する
-5. `git mv specs/<Feature> specs-archive/<Feature>`（名前は変えない）
+5. `specs-archive/` がなければ作り、`git mv specs/<Feature> specs-archive/<Feature>`（名前は変えない）
 6. `docs/` や README など、現役の文書からの参照を直す
 7. `.specify/feature.json` が対象を指していれば削除する
 8. 検査（6章）を実行する

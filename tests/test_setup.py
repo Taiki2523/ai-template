@@ -11,6 +11,14 @@ spec.loader.exec_module(project)
 
 
 class InstallTest(unittest.TestCase):
+    def test_blocked_index_stops_before_writing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "docs").write_text("file")
+            with self.assertRaisesRegex(ValueError, "配置先が競合: docs"):
+                project.run("apply", root)
+            self.assertEqual([p.name for p in root.iterdir()], ["docs"])
+
     def test_install_and_repeat(self):
         for existing in (False, True):
             with self.subTest(existing=existing), tempfile.TemporaryDirectory() as temp:

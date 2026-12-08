@@ -120,7 +120,12 @@ def run(mode, root, stage=None, record_version=False):
     # Feature がある対象は移行が必要なため、永続仕様の目次を置かない。
     index = Path("docs/specs/README.md")
     specs = safe_path(root, Path("specs"))
-    if not safe_path(root, index).exists() and not any(p.is_dir() for p in specs.glob("*")):
+    if not any(p.is_dir() for p in specs.glob("*")) and not safe_path(root, index).is_file():
+        # 途中まで適用して失敗しないよう、書き込む前に競合を調べる。
+        for rel in (index, *index.parents):
+            path = safe_path(root, rel)
+            if path.exists() and (rel == index or not path.is_dir()):
+                raise ValueError(f"配置先が競合: {rel}")
         missing.append((assets / index, root / index))
         print(f"不足: {index}")
     for skill in BUNDLED:
@@ -173,6 +178,8 @@ def run(mode, root, stage=None, record_version=False):
                 else:
                     missing.append((source, dest))
                     print(f"追加: {rel}")
+                    if rel == Path(".specify/init-options.json"):
+                        print("変更: 追加する init-options.json の feature_numbering は timestamp にする")
     else:
         check(root)
     for dest, content in additions:
