@@ -8,15 +8,17 @@
 
 ## 1. Spec Kitを導入する
 
-Codex利用時の検証済み基準版はSpec Kit v1.4.3。Git・uv・Codexの有無を確認し、対象外の空の一時ディレクトリを選んで以下を実行する。PROJECT_STAGEは未作成の一時生成先の絶対パスとする。
+Claude Code を主担当、Codex を分担先とする。検証済み基準版はSpec Kit v1.4.3。Git・uv・Claude Code・Codexの有無を確認し、対象外の空の一時ディレクトリを選んで以下を実行する。PROJECT_STAGEは未作成の一時生成先の絶対パスとする。
 
 ~~~sh
 uvx --from 'git+https://github.com/github/spec-kit.git@980b3d027f4bd7958c35f97f618d854b41320e3f' specify init "$PROJECT_STAGE" --integration codex
+cd "$PROJECT_STAGE"
+uvx --from 'git+https://github.com/github/spec-kit.git@980b3d027f4bd7958c35f97f618d854b41320e3f' specify integration install claude
 ~~~
 
-生成された .specify/ と .agents/skills/speckit-* を対象へ取り込む。同一内容はそのままにし、既存ファイルと異なる場合は差分を示して解決する。対象で利用するエージェントの統合を選び、固定版が対応していない場合は確認する。公式生成物の取得に失敗したら理由を記録し、利用可能な権限申請や同版キャッシュを使う。生成物を取得できるまでこの工程は未完了とする。
+生成された .specify/、.agents/skills/speckit-*、.claude/skills/speckit-* を対象へ取り込む。同一内容はそのままにし、既存ファイルと異なる場合は差分を示して解決する。対象で利用するエージェントの統合を選び、固定版が対応していない場合は確認する。公式生成物の取得に失敗したら理由を記録し、利用可能な権限申請や同版キャッシュを使う。生成物を取得できるまでこの工程は未完了とする。
 
-公式のconstitution手順を使い、未実行を合格にしないこと、変更時に検証すること、人間によるレビュー方針を対象のConstitutionに記入する。仕様・計画・タスク・実装・収束確認の各Skillの実ファイルと、記入済みConstitutionのパスを確認する。
+公式のconstitution手順を使い、未実行を合格にしないこと、変更時に検証すること、レビュー方針（利用者本人が PR をマージし、実装とは別のセッションで AI レビューする）を対象のConstitutionに記入する。仕様・計画・タスク・実装・収束確認の各Skillの実ファイルと、記入済みConstitutionのパスを確認する。
 
 ## 2. 検証ハーネスを作る
 
@@ -26,11 +28,11 @@ uvx --from 'git+https://github.com/github/spec-kit.git@980b3d027f4bd7958c35f97f6
 
 ## 3. 規約と手順を残す
 
-対象のAGENTS.mdに、Spec Kitで要求を仕様・計画・タスクに落とす手順、変更後の検証入口、失敗時の報告方法を記載する。READMEには採用技術、セットアップの再実行方法、検証コマンド、後続の機能候補を記載する。CIを希望された場合は同じハーネスを呼ぶワークフローを作り、ローカル結果とGitHub上の実行結果を区別する。
+対象のAGENTS.mdには両エージェント共通の規約（変更後の検証入口、失敗時の報告方法、Git運用）を、CLAUDE.mdにはSpec Kitの手順とClaude・Codexの分担を記載する。雛形は skills/ai-template-setup/assets/rules/ を使う。同梱の grilling と project-orchestrator は .agents/skills/ に置き、.claude/skills/ から相対リンクする（雛形の SKILL.template.md は SKILL.md として配置する）。READMEには採用技術、セットアップの再実行方法、検証コマンド、後続の機能候補を記載する。CIを希望された場合は同じハーネスを呼ぶワークフローを作り、ローカル結果とGitHub上の実行結果を区別する。
 
 ## 4. 受け入れ試験と引き渡し
 
-1. 対象の実ファイルを調べ、Spec Kitの固定版・生成したSkills・Constitution・AGENTS.md・ハーネス・設定のパスを記録する。
+1. 対象の実ファイルを調べ、Spec Kitの固定版・生成したSkills・Constitution・AGENTS.md・CLAUDE.md・ハーネス・設定のパスを記録する。
 2. 正常な設定でハーネスを実行し、各必須チェックと終了0を確認する。
 3. 一時コピーで必須チェックを意図的に失敗させ、非ゼロ終了を確認する。ツール欠損や空設定も成功扱いにならないことを確認する。
 4. 同じ初期化手順を再適用した場合の差分を確認し、既存規約や利用者の変更が保存されることを確認する。

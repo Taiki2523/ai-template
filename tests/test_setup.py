@@ -26,8 +26,17 @@ class InstallTest(unittest.TestCase):
                 rules = (root / "AGENTS.md").read_bytes()
                 if existing:
                     self.assertTrue(rules.startswith(b"existing\n"))
+                claude = (root / "CLAUDE.md").read_text()
+                self.assertTrue(claude.startswith("@AGENTS.md\n"))
+                for skill in project.BUNDLED:
+                    self.assertTrue((root / ".claude/skills" / skill).is_symlink())
+                    self.assertTrue((root / ".claude/skills" / skill / "SKILL.md").is_file())
+                checks = (root / "harness/checks").read_bytes()
+                (root / "CLAUDE.md").write_text(claude + "利用者の追記\n")
                 project.run("apply", root, stage)
                 self.assertEqual((root / "AGENTS.md").read_bytes(), rules)
+                self.assertEqual((root / "harness/checks").read_bytes(), checks)
+                self.assertEqual((root / "CLAUDE.md").read_text(), claude + "利用者の追記\n")
                 project.run("verify", root)
                 (root / project.REQUIRED[0]).unlink()
                 with self.assertRaises(ValueError):

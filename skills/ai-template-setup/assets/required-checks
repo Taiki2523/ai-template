@@ -1,0 +1,9 @@
+test "$(git rev-parse --show-toplevel)" = "$(pwd -P)"
+git diff --check
+git diff --cached --check
+python3 harness/git-policy.py changes
+python3 harness/git-policy.py protection
+shared: python3 harness/requirements.py
+shared: for skill in constitution specify plan tasks implement; do test -s ".claude/skills/speckit-$skill/SKILL.md" || exit 1; done
+shared: test -s .claude/skills/grilling/SKILL.md
+shared: grep -Fxq '@AGENTS.md' CLAUDE.md
