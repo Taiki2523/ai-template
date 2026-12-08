@@ -130,9 +130,13 @@ def run(mode, root, stage=None, record_version=False):
         missing.append((assets / index, root / index))
         print(f"不足: {index}")
     options = safe_path(root, Path(".specify/init-options.json"))
-    if record_version and options.is_file():
-        if json.loads(options.read_text()).get("feature_numbering") != "timestamp":
-            print("要対応: 既存の .specify/init-options.json の feature_numbering を timestamp にする")
+    if options.is_file():
+        timestamp = json.loads(options.read_text()).get("feature_numbering") == "timestamp"
+    else:
+        # --stage から生成する設定は、apply で timestamp にする。
+        timestamp = bool(stage) and (stage / ".specify/init-options.json").is_file()
+    if record_version and not timestamp:
+        print("要対応: .specify/init-options.json の feature_numbering を timestamp にする")
     for skill in BUNDLED:
         source_dir = assets / "skills" / skill
         base = Path(".agents/skills") / skill
@@ -159,8 +163,7 @@ def run(mode, root, stage=None, record_version=False):
     if mode == "verify":
         if additions or missing or links:
             raise ValueError("README・規約・ハーネスの構成が不足")
-        current = safe_path(root, index)
-        if current.is_file() and current.read_text().startswith("# 現在の仕様"):
+        if safe_path(root, index).is_file():
             agents = safe_path(root, Path("AGENTS.md")).read_text().splitlines()
             if "## 仕様のライフサイクル" not in agents:
                 raise ValueError("AGENTS.md に「仕様のライフサイクル」を追加してください (CHANGELOG の導入先の作業)")
