@@ -1,0 +1,34 @@
+name: harness-verify
+
+on:
+  pull_request:
+  push:
+    branches: [main] # 既定ブランチが main でなければ直す
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # harness/checks の shared: と ci: が使う言語やツールの準備は、ここに書き足す。
+      # action は commit SHA で固定する。
+
+      - run: ./harness/verify.sh ci
+
+      # ブランチ名などが規約外でも検証結果が分かるように、最後に実行する。
+      # Dependabot のブランチ名とコミット件名は規約の対象外。
+      - name: Git 運用
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 harness/git-policy.py pr "$BRANCH" "$BASE" "$HEAD"
