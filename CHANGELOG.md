@@ -1,5 +1,15 @@
 # 変更履歴
 
+## v0.3.0
+
+- `project-orchestrator`: 作業前の事前条件の確認と、小さなコマンドをまとめて実行する指針を追加
+- Claude Code と Codex のトークン使用量を集計する任意のスクリプトを追加（[使い方](README.md#トークン使用量を調べる任意)）
+
+### 導入先の作業
+
+- `.agents/skills/project-orchestrator/SKILL.md` に追記の2文を取り込み、`harness/ai-template-version` を `0.3.0` にする
+- 計測スクリプトは `ai-template-setup` Skill の同梱物で、導入先の変更は不要（Skill を入れ直す）
+
 ## v0.2.2
 
 - アーカイブ後に無視ファイル（`__pycache__` など）だけが残った `specs/` のディレクトリで、検査が失敗しないようにする
