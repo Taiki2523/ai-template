@@ -18,6 +18,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # harness/checks の shared: と ci: が使う言語やツールの準備は、ここに書き足す。
+      # action は commit SHA で固定する。
+
+      - run: ./harness/verify.sh ci
+
+      # ブランチ名などが規約外でも検証結果が分かるように、最後に実行する。
       # Dependabot のブランチ名とコミット件名は規約の対象外。
       - name: Git 運用
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
@@ -26,8 +32,3 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 harness/git-policy.py pr "$BRANCH" "$BASE" "$HEAD"
-
-      # harness/checks の shared: と ci: が使う言語やツールの準備は、ここに書き足す。
-      # action は commit SHA で固定する。
-
-      - run: ./harness/verify.sh ci

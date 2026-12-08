@@ -10,6 +10,8 @@
 
 - `project.py apply --ci` で `.github/workflows/harness-verify.yml` を追加する
 - 既定ブランチが `main` でなければ直し、`harness/checks` の `shared:` と `ci:` の行が使う言語やツールの準備を書き足す
+- `harness/checks` の接頭辞なしの行は CI で実行されない。CI でも実行する行に `shared:` か `ci:` を付け、`AGENTS.md` の `harness/checks` の説明にもこの区別を追記する
+- `.claude/`、`.agents/`、`.specify/` の必須ファイルが `.gitignore` の対象でないことを確認する
 - 同じ検査を実行する既存の workflow があれば、重複を確認する
 - 非公開リポジトリでは Actions の利用時間を消費する
 

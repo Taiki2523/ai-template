@@ -7,7 +7,7 @@ Claude Code と Codex の両方に適用する。作業の進め方と分担は 
 - 作業ブランチは type/topic、コミット件名は type(scope): summary（scope 省略可）とする。
 - 既定ブランチへの変更は直接 push せず PR を経由し、利用者本人がマージする。他者の承認は不要。
 - 変更後は `./harness/verify.sh` を実行し、失敗したチェックと終了コードを報告する。必須チェックの未実行は、理由を添えて報告する。
-- アプリ固有のテストや lint を導入したら、`harness/checks` に登録する。
+- アプリ固有のテストや lint を導入したら、`harness/checks` に登録する。CI でも実行する行には `shared: `（CI だけなら `ci: `）を付ける。
 
 ## Codex が Claude から依頼を受けた場合
 

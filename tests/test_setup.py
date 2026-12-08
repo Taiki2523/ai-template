@@ -41,7 +41,9 @@ class InstallTest(unittest.TestCase):
     def test_ci_conflict_stops_before_writing(self):
         for blocked in (".github", ".github/workflows", str(WORKFLOW), "link"):
             with self.subTest(blocked=blocked), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp)
+                root, stage = Path(temp, "root"), Path(temp, "stage")
+                root.mkdir()
+                make_stage(stage)
                 if blocked == "link":
                     (root / ".github").symlink_to("elsewhere")
                 elif blocked == str(WORKFLOW):
@@ -50,8 +52,8 @@ class InstallTest(unittest.TestCase):
                     (root / blocked).parent.mkdir(parents=True, exist_ok=True)
                     (root / blocked).write_text("file")
                 before = sorted(root.rglob("*"))
-                with self.assertRaises(ValueError):
-                    project.run("apply", root, ci=True)
+                with self.assertRaisesRegex(ValueError, "配置先が競合|リンク先"):
+                    project.run("apply", root, stage, ci=True)
                 self.assertEqual(sorted(root.rglob("*")), before)
 
     def test_installed_harness_runs_in_ci_mode(self):
