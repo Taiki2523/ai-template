@@ -1,5 +1,6 @@
 """Plan, install, and verify the project foundation. Run from the target root."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -17,12 +18,16 @@ SKILL_USAGE = {
     "implement": "tasks.md に沿って実装と検証を進める。",
     "converge": "実装後に仕様・計画・タスクと照合し、残作業を tasks.md に追加する。",
 }
+AGENTS = (".agents", ".claude")
+BUNDLED = ("grilling", "project-orchestrator")
 REQUIRED = [Path(".specify/memory/constitution.md")] + [
-    Path(f".agents/skills/speckit-{name}/SKILL.md")
-    for name in SKILL_USAGE
+    Path(f"{agent}/skills/speckit-{name}/SKILL.md")
+    for agent in AGENTS
+    for name in ("constitution", "specify", "clarify", "checklist", "plan",
+                 "tasks", "analyze", "implement", "converge")
 ]
-RULE = "仕様・計画・タスクは Spec Kit で管理し、変更後はプロジェクトの検証を実行して結果を報告する。"
-
+# (ファイル, 既にあれば追記しない行, assets/rules の雛形を使うか)
+RULES = (("AGENTS.md", "# 共通ルール"), ("CLAUDE.md", "# Claude の進め方"))
 
 def safe_path(root, rel):
     path = root
@@ -60,59 +65,29 @@ def run(mode, root, stage=None):
         if mode == "verify":
             raise ValueError("Git が未初期化です")
         print("対象ルートで git init")
-    agents = safe_path(root, Path("AGENTS.md"))
-    existing = agents.read_bytes() if agents.exists() else b""
-    needs_rule = RULE.encode() not in existing.splitlines()
-    readme = safe_path(root, Path("README.md"))
-    readme_content = readme.read_bytes() if readme.exists() else b""
-    entry = b"harness/verify.sh"
-    instructions = "変更後は `./harness/verify.sh` を実行し、失敗したチェックと終了コードを報告する。"
-    guide = "## 開発環境\n\nCodex で `$ai-template-setup` を呼ぶと再設定できます。検証は `./harness/verify.sh` で実行します。"
-    additions = []
-    if needs_rule:
-        additions.append((agents, RULE))
-    git_rule = "作業ブランチは type/topic、コミット件名は type(scope): summary（scope 省略可）とする。既定ブランチへの変更は直接 push せず、承認1件以上の PR を経由する。"
-    if git_rule.encode() not in existing.splitlines():
-        additions.append((agents, git_rule))
-    requirements_rule = "プロジェクト開始時はルートの 要件定義書.md を所定の7節で記入し、`$grilling` で壁打ちする。利用者が内容に合意した後に決定事項と合意日を記録し、`python3 harness/requirements.py` が通ってから機能仕様の作成に進む。"
-    if requirements_rule.encode() not in existing.splitlines():
-        additions.append((agents, requirements_rule))
-    usage = []
-    for name, purpose in SKILL_USAGE.items():
-        invocation = f"`$speckit-{name}`"
-        if not any(line.startswith(f"- {invocation} ".encode()) for line in existing.splitlines()):
-            usage.append(f"- {invocation} {purpose}")
-    if usage:
-        heading = "## Spec Kit スキルの使い分け"
-        section = "\n".join(usage)
-        if heading.encode() not in existing.splitlines():
-            section = heading + "\n\n" + section
-        additions.append((agents, section))
-    handoff_rule = (
-        "`$speckit-analyze` で実装を妨げる指摘が出たら、修正して再分析し、解消を確認する。"
-        "分析完了後、対象機能の `spec.md`、`plan.md`、`tasks.md` と関連する変更を一つのコミットにまとめる。"
-        "別件の変更はコミット対象から外す。コミット後は新しいチャットで `$speckit-implement` を始めることを推奨する。"
-        "引き継ぎ文には、実行したスキル、ブランチ名、コミット SHA、仕様ディレクトリ、残った軽微な指摘、"
-        "次に実行する `$speckit-implement` とその目的を記載し、そのまま貼れる形で提示する。"
-        "利用者が希望する場合は同じチャットで続行できる。"
-    )
-    if handoff_rule.encode() not in existing.splitlines():
-        additions.append((agents, handoff_rule))
-    if entry not in existing:
-        additions.append((agents, instructions))
-    if entry not in readme_content:
-        additions.append((readme, guide))
     assets = Path(__file__).resolve().parents[1] / "assets"
-    git_checks = (assets / "git-checks").read_text().splitlines()
+    additions = []
+    for name, marker in RULES:
+        dest = safe_path(root, Path(name))
+        existing = dest.read_text().splitlines() if dest.exists() else []
+        template = (assets / "rules" / name).read_text().rstrip("\n")
+        if marker not in existing:
+            # 読み込み行が既にある CLAUDE.md には重ねて書かない。
+            if "@AGENTS.md" in existing:
+                template = template.removeprefix("@AGENTS.md\n\n")
+            additions.append((dest, template))
+        elif name == "CLAUDE.md" and "@AGENTS.md" not in existing:
+            additions.append((dest, "@AGENTS.md"))
+    readme = safe_path(root, Path("README.md"))
+    if not readme.exists() or "harness/verify.sh" not in readme.read_text():
+        additions.append((readme, "## 開発環境\n\nClaude Code で `/ai-template-setup`（Codex では `$ai-template-setup`）を呼ぶと再設定できます。検証は `./harness/verify.sh` で実行します。"))
     checks = safe_path(root, Path("harness/checks"))
-    if checks.is_file():
-        configured = checks.read_text().splitlines()
-    else:
-        configured = []
-    for command in git_checks:
-        if command not in configured:
-            additions.append((checks, command))
+    configured = checks.read_text().splitlines() if checks.is_file() else []
+    commands = [c for c in (assets / "required-checks").read_text().splitlines() if c not in configured]
+    if commands:
+        additions.append((checks, "\n".join(commands)))
     missing = []
+    links = []
     requirements = safe_path(root, Path("要件定義書.md"))
     if not requirements.exists():
         missing.append((assets / requirements.name, requirements))
@@ -125,18 +100,40 @@ def run(mode, root, stage=None):
         if not dest.exists():
             missing.append((assets / rel, dest))
             print(f"不足: {rel}")
+    for skill in BUNDLED:
+        source_dir = assets / "skills" / skill
+        base = Path(".agents/skills") / skill
+        # 導入済みのスキルは利用者の版を保持し、ファイルを混ぜない。
+        if not safe_path(root, base / "SKILL.md").is_file():
+            for source in sorted(p for p in source_dir.rglob("*") if p.is_file()):
+                inner = source.relative_to(source_dir)
+                if inner.name == "SKILL.template.md":
+                    inner = inner.with_name("SKILL.md")
+                dest = safe_path(root, base / inner)
+                if not dest.exists():
+                    missing.append((source, dest))
+                    print(f"追加: {base / inner}")
+        link = safe_path(root, Path(".claude/skills")) / skill
+        target = Path("../../.agents/skills") / skill
+        if link.is_symlink():
+            if Path(os.readlink(link)) != target:
+                raise ValueError(f"配置先が競合: .claude/skills/{skill}")
+        elif not link.exists():
+            links.append((link, target))
+            print(f"リンク: .claude/skills/{skill} -> {target}")
+        elif not (link / "SKILL.md").is_file():
+            raise ValueError(f"配置先が競合: .claude/skills/{skill}")
     if mode == "verify":
-        if additions or missing:
+        if additions or missing or links:
             raise ValueError("README・規約・ハーネスの構成が不足")
         check(root)
-        if needs_rule:
-            raise ValueError("AGENTS.md の Spec Kit 手順が不足")
-        print("PASS: Spec Kit と AGENTS.md の構成")
+        print("PASS: Spec Kit と Claude Code・Codex の構成")
         return
     if stage:
         check(stage)
-        paths = [Path(".specify")] + sorted(Path(".agents/skills", p.name)
-            for p in (stage / ".agents/skills").glob("speckit-*"))
+        paths = [Path(".specify")] + [Path(agent, "skills", p.name)
+            for agent in AGENTS
+            for p in sorted((stage / agent / "skills").glob("speckit-*"))]
         for base in paths:
             for source in sorted((stage / base).rglob("*")):
                 rel = source.relative_to(stage)
@@ -167,6 +164,9 @@ def run(mode, root, stage=None):
             with dest.open("xb") as output, source.open("rb") as data:
                 shutil.copyfileobj(data, output)
             shutil.copymode(source, dest)
+        for link, target in links:
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(target, target_is_directory=True)
         for dest, content in additions:
             with dest.open("ab") as output:
                 output.write((b"\n\n" if output.tell() else b"") + content.encode() + b"\n")

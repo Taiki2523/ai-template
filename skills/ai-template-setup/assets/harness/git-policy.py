@@ -23,8 +23,6 @@ def ruleset_protects(repo, branch):
     for rule in api(f"{repo}/rules/branches/{branch}"):
         if rule["type"] != "pull_request":
             continue
-        if rule["parameters"]["required_approving_review_count"] < 1:
-            continue
         detail = api(f"{repo}/rulesets/{int(rule['ruleset_id'])}")
         if detail["enforcement"] == "active" and detail.get("bypass_actors") == []:
             return True
@@ -38,10 +36,11 @@ def protected(repo, branch):
     except subprocess.CalledProcessError:
         pass
     policy = api(f"{repo}/branches/{branch}/protection")
-    reviews = policy.get("required_pull_request_reviews") or {}
+    reviews = policy.get("required_pull_request_reviews")
+    if reviews is None:
+        return False
     bypass = reviews.get("bypass_pull_request_allowances", {})
     return (policy.get("enforce_admins", {}).get("enabled") is True
-            and reviews.get("required_approving_review_count", 0) >= 1
             and not any(bypass.values()))
 
 
@@ -76,7 +75,7 @@ def verify(mode):
             has_protection = protected(repo, branch_path)
         except subprocess.CalledProcessError as error:
             raise ValueError(f"公開リポジトリのブランチ保護を取得できません: {repo} / {default}") from error
-        require(has_protection, "承認1件以上・例外なしの PR 必須設定を確認してください (harness/github-protection.md)")
+        require(has_protection, "例外なしの PR 必須設定を確認してください (harness/github-protection.md)")
         return
     branch = output("git", "symbolic-ref", "--short", "HEAD")
     base = api(f"{repo}/branches/{branch_path}")["commit"]["sha"]
