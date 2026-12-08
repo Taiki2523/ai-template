@@ -19,6 +19,26 @@ class InstallTest(unittest.TestCase):
                 project.run("apply", root)
             self.assertEqual([p.name for p in root.iterdir()], ["docs"])
 
+    def test_invalid_options_and_linked_specs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, stage = Path(temp, "root"), Path(temp, "stage")
+            root.mkdir()
+            for rel in project.REQUIRED:
+                (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                (stage / rel).write_text("fixture")
+            options = stage / ".specify/init-options.json"
+            for invalid in ("{", "[]"):
+                options.write_text(invalid)
+                with self.assertRaises(ValueError):
+                    project.run("apply", root, stage)
+                self.assertEqual(list(root.iterdir()), [])
+            options.write_text("{}")
+            Path(temp, "elsewhere").mkdir()
+            (root / "specs").symlink_to(Path(temp, "elsewhere"))
+            project.run("apply", root, stage)
+            self.assertFalse((root / "docs/specs").exists())
+            project.run("verify", root)
+
     def test_install_and_repeat(self):
         for existing in (False, True):
             with self.subTest(existing=existing), tempfile.TemporaryDirectory() as temp:

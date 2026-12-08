@@ -119,8 +119,9 @@ def run(mode, root, stage=None, record_version=False):
             print(f"不足: {rel}")
     # Feature がある対象は移行が必要なため、永続仕様の目次を置かない。
     index = Path("docs/specs/README.md")
-    specs = safe_path(root, Path("specs"))
-    if not any(p.is_dir() for p in specs.glob("*")) and not safe_path(root, index).is_file():
+    # リンクされた specs/ は辿らず、手動の移行が必要な既存構成として扱う。
+    specs = root / "specs"
+    if not specs.is_symlink() and not any(p.is_dir() for p in specs.glob("*")) and not safe_path(root, index).is_file():
         # 途中まで適用して失敗しないよう、書き込む前に競合を調べる。
         for rel in (index, *index.parents):
             path = safe_path(root, rel)
@@ -179,6 +180,8 @@ def run(mode, root, stage=None, record_version=False):
                     missing.append((source, dest))
                     print(f"追加: {rel}")
                     if rel == Path(".specify/init-options.json"):
+                        if not isinstance(json.loads(source.read_text()), dict):
+                            raise ValueError(f"設定の形式が不正: {rel}")
                         print("変更: 追加する init-options.json の feature_numbering は timestamp にする")
     else:
         check(root)
