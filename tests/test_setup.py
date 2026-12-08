@@ -56,6 +56,31 @@ class InstallTest(unittest.TestCase):
                     project.run("apply", root, stage, ci=True)
                 self.assertEqual(sorted(root.rglob("*")), before)
 
+    def test_security_files_are_opt_in_and_respect_existing_policy(self):
+        for policy in (None, ".github/SECURITY.md", "docs/SECURITY.md", "SECURITY.md"):
+            with self.subTest(policy=policy), tempfile.TemporaryDirectory() as temp:
+                root, stage = Path(temp, "root"), Path(temp, "stage")
+                root.mkdir()
+                make_stage(stage)
+                if policy:
+                    (root / policy).parent.mkdir(parents=True, exist_ok=True)
+                    (root / policy).write_text("own")
+                project.run("apply", root, stage)
+                template = root / ".github/ISSUE_TEMPLATE/vulnerability.md"
+                self.assertFalse(template.exists())
+                self.assertEqual((root / "SECURITY.md").exists(), policy == "SECURITY.md")
+                skill = root / ".agents/skills/vulnerability-response"
+                self.assertTrue((skill / "references/settings.md").is_file())
+                project.run("apply", root, security=True)
+                self.assertTrue(template.is_file())
+                template.write_text("edited")
+                project.run("apply", root, security=True)
+                self.assertEqual(template.read_text(), "edited")
+                self.assertEqual((root / "SECURITY.md").exists(), policy in (None, "SECURITY.md"))
+                if policy:
+                    self.assertEqual((root / policy).read_text(), "own")
+                project.run("verify", root)
+
     def test_installed_harness_runs_in_ci_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             root, stage = Path(temp, "root"), Path(temp, "stage")

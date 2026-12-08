@@ -20,7 +20,11 @@ SKILL_USAGE = {
     "converge": "実装後に仕様・計画・タスクと照合し、残作業を tasks.md に追加する。",
 }
 AGENTS = (".agents", ".claude")
-BUNDLED = ("grilling", "project-orchestrator", "spec-archive")
+BUNDLED = ("grilling", "project-orchestrator", "spec-archive", "vulnerability-response")
+# 希望された場合だけ配るファイル: 配置先と assets 内の元
+CI_FILES = {".github/workflows/harness-verify.yml": "workflows/harness-verify.yml"}
+SECURITY_FILES = {"SECURITY.md": "security/SECURITY.md",
+                  ".github/ISSUE_TEMPLATE/vulnerability.md": "security/vulnerability.md"}
 REQUIRED = [Path(".specify/memory/constitution.md")] + [
     Path(f"{agent}/skills/speckit-{name}/SKILL.md")
     for agent in AGENTS
@@ -66,7 +70,7 @@ def needs_git_init(root):
     return True
 
 
-def run(mode, root, stage=None, record_version=False, ci=False):
+def run(mode, root, stage=None, record_version=False, ci=False, security=False):
     initialize = needs_git_init(root)
     if initialize:
         if mode == "verify":
@@ -130,15 +134,19 @@ def run(mode, root, stage=None, record_version=False, ci=False):
                 raise ValueError(f"配置先が競合: {rel}")
         missing.append((assets / index, root / index))
         print(f"不足: {index}")
-    # CI は希望された場合だけ配る。既存の workflow は保持する。
-    if ci:
-        rel = Path(".github/workflows/harness-verify.yml")
+    # 任意の配布物は希望された場合だけ置く。既存のファイルは保持する。
+    optional = {**(CI_FILES if ci else {}), **(SECURITY_FILES if security else {})}
+    for name, origin in optional.items():
+        rel = Path(name)
+        # GitHub は .github/ と docs/ の SECURITY.md も使うため、重ねて置かない。
+        if name == "SECURITY.md" and any((root / d / name).is_file() for d in (".github", "docs")):
+            continue
         for part in (rel, *rel.parents):
             path = safe_path(root, part)
             if path.exists() and (not path.is_file() if part == rel else not path.is_dir()):
                 raise ValueError(f"配置先が競合: {part}")
         if not (root / rel).exists():
-            missing.append((assets / "workflows" / rel.name, root / rel))
+            missing.append((assets / origin, root / rel))
             print(f"不足: {rel}")
     options = safe_path(root, Path(".specify/init-options.json"))
     if options.is_file():
@@ -241,8 +249,9 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path)
     parser.add_argument("--record-version", action="store_true", help="初回導入で版を記録する")
     parser.add_argument("--ci", action="store_true", help="GitHub Actions の workflow を追加する")
+    parser.add_argument("--security", action="store_true", help="SECURITY.md と脆弱性の Issue テンプレートを追加する")
     args = parser.parse_args()
     try:
-        run(args.mode, Path.cwd(), args.stage, args.record_version, args.ci)
+        run(args.mode, Path.cwd(), args.stage, args.record_version, args.ci, args.security)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))
