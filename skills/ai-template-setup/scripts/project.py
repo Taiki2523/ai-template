@@ -1,5 +1,6 @@
 """Plan, install, and verify the project foundation. Run from the target root."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -28,6 +29,12 @@ REQUIRED = [Path(".specify/memory/constitution.md")] + [
 ]
 # (ファイル, 既にあれば追記しない行, assets/rules の雛形を使うか)
 RULES = (("AGENTS.md", "# 共通ルール"), ("CLAUDE.md", "# Claude の進め方"))
+
+# 同じ内容を確認する旧版の行があれば、テンプレートの行を追記しない。
+COVERED_BY = {
+    'shared: for skill in constitution specify plan tasks implement; do test -s ".claude/skills/speckit-$skill/SKILL.md" || exit 1; done':
+    'shared: for skill in constitution specify plan tasks implement; do test -s ".agents/skills/speckit-$skill/SKILL.md" && test -s ".claude/skills/speckit-$skill/SKILL.md" || exit 1; done',
+}
 
 def safe_path(root, rel):
     path = root
@@ -83,7 +90,8 @@ def run(mode, root, stage=None, record_version=False):
         additions.append((readme, "## 開発環境\n\nClaude Code で `/ai-template-setup`（Codex では `$ai-template-setup`）を呼ぶと再設定できます。検証は `./harness/verify.sh` で実行します。"))
     checks = safe_path(root, Path("harness/checks"))
     configured = checks.read_text().splitlines() if checks.is_file() else []
-    commands = [c for c in (assets / "required-checks").read_text().splitlines() if c not in configured]
+    commands = [c for c in (assets / "required-checks").read_text().splitlines()
+                if c not in configured and COVERED_BY.get(c) not in configured]
     if commands:
         additions.append((checks, "\n".join(commands)))
     missing = []
@@ -109,6 +117,12 @@ def run(mode, root, stage=None, record_version=False):
         if not dest.exists():
             missing.append((assets / rel, dest))
             print(f"不足: {rel}")
+    # Feature がある対象は移行が必要なため、永続仕様の目次を置かない。
+    index = Path("docs/specs/README.md")
+    specs = safe_path(root, Path("specs"))
+    if not safe_path(root, index).exists() and not any(p.is_dir() for p in specs.glob("*")):
+        missing.append((assets / index, root / index))
+        print(f"不足: {index}")
     for skill in BUNDLED:
         source_dir = assets / "skills" / skill
         base = Path(".agents/skills") / skill
@@ -173,6 +187,11 @@ def run(mode, root, stage=None, record_version=False):
             with dest.open("xb") as output, source.open("rb") as data:
                 shutil.copyfileobj(data, output)
             shutil.copymode(source, dest)
+            # 新しく生成する設定だけ、採番を timestamp にする。
+            if dest == root / ".specify/init-options.json":
+                options = json.loads(dest.read_text())
+                options["feature_numbering"] = "timestamp"
+                dest.write_text(json.dumps(options, indent=2) + "\n")
         for link, target in links:
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(target, target_is_directory=True)

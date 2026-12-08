@@ -20,6 +20,8 @@ uvx --from 'git+https://github.com/github/spec-kit.git@980b3d027f4bd7958c35f97f6
 
 公式のconstitution手順を使い、未実行を合格にしないこと、変更時に検証すること、レビュー方針（利用者本人が PR をマージし、実装とは別のセッションで AI レビューする）を対象のConstitutionに記入する。仕様・計画・タスク・実装・収束確認の各Skillの実ファイルと、記入済みConstitutionのパスを確認する。
 
+`.specify/init-options.json` の `feature_numbering` を `timestamp` にし、対象に Feature がなければ skills/ai-template-setup/assets/docs/specs/README.md を `docs/specs/` に置く（導入済みの設定と既存の Feature がある対象は [更新手順](UPDATE.md) に従う）。
+
 ## 2. 検証ハーネスを作る
 
 対象に harness/verify.sh とチェック設定を作成する。既存の同等の入口があれば再利用し、READMEにコマンドを明記する。Linux・WSL2では実行可能なShellを入口とし、設定に記載した必須コマンドをプロジェクトルートで実行する。アプリが空でも、Spec Kit生成物・記入済みConstitution・規約の整合を確認する基盤チェックを実行できるようにする。アプリの起動・テストの設定状態は基盤チェックの結果と分けて記録する。

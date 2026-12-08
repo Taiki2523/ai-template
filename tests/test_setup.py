@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -18,11 +19,24 @@ class InstallTest(unittest.TestCase):
                 for rel in project.REQUIRED:
                     (stage / rel).parent.mkdir(parents=True, exist_ok=True)
                     (stage / rel).write_text("fixture")
+                options = Path(".specify/init-options.json")
+                (stage / options).write_text('{"feature_numbering": "sequential"}')
                 if existing:
+                    (root / "specs/001-old").mkdir(parents=True)
+                    (root / options).parent.mkdir(parents=True)
+                    (root / options).write_text('{"feature_numbering": "sequential"}')
+                    (root / "harness").mkdir()
+                    (root / "harness/checks").write_text("\n".join(project.COVERED_BY.values()) + "\n")
                     (root / "AGENTS.md").write_text("existing")
                 project.run("plan", root, stage)
-                self.assertFalse((root / ".specify").exists())
+                self.assertFalse((root / ".specify/memory").exists())
                 project.run("apply", root, stage, record_version=True)
+                numbering = json.loads((root / options).read_text())["feature_numbering"]
+                self.assertEqual(numbering, "sequential" if existing else "timestamp")
+                self.assertEqual((root / "docs/specs/README.md").is_file(), not existing)
+                added = (root / "harness/checks").read_text()
+                for line in project.COVERED_BY:
+                    self.assertEqual(line in added.splitlines(), not existing)
                 rules = (root / "AGENTS.md").read_bytes()
                 version = root / "harness/ai-template-version"
                 self.assertTrue(version.is_file())
