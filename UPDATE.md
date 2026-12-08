@@ -20,7 +20,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
    ```
 
 3. CHANGELOG で、現在の版より後の「導入先の作業」を確認する。
-4. 導入先で作業ブランチを作り、対象ルートで `python3 <ai-template>/skills/ai-template-setup/scripts/project.py plan` を実行する。追加される内容を確認してから `apply` に替える。
+4. 導入先で作業ブランチを作り、対象ルートで `python3 <ai-template>/skills/ai-template-setup/scripts/project.py plan` を実行する。追加される内容を確認してから `apply` に替える。更新では `--record-version` を付けない。
 
    `不足: .claude/skills/speckit-…` などで失敗する場合（Claude Code の統合がない旧構成など）は、[setup の Skill](skills/ai-template-setup/SKILL.md) の手順2で一時ディレクトリに生成し、`plan` と `apply` の両方に `--stage "$STAGE"` を付ける。
 5. 変更されたファイルを手で取り込む。ai-template で次の差分を確認する。

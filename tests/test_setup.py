@@ -20,13 +20,9 @@ class InstallTest(unittest.TestCase):
                     (stage / rel).write_text("fixture")
                 if existing:
                     (root / "AGENTS.md").write_text("existing")
-                    # 独自の checks があっても、初回導入なら版を記録する。
-                    (root / "harness").mkdir()
-                    (root / "harness/checks").write_text("true\n")
-                    (root / "harness/git-policy.py").write_text("custom")
                 project.run("plan", root, stage)
                 self.assertFalse((root / ".specify").exists())
-                project.run("apply", root, stage)
+                project.run("apply", root, stage, record_version=True)
                 rules = (root / "AGENTS.md").read_bytes()
                 version = root / "harness/ai-template-version"
                 self.assertTrue(version.is_file())
@@ -44,7 +40,7 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual((root / "harness/checks").read_bytes(), checks)
                 self.assertEqual((root / "CLAUDE.md").read_text(), claude + "利用者の追記\n")
                 project.run("verify", root)
-                # 版の記録がない導入済みの対象には、再適用で版を書き込まない。
+                # 指定がなければ、再適用で版を書き込まない。
                 version.unlink()
                 project.run("apply", root, stage)
                 self.assertFalse(version.exists())

@@ -8,7 +8,7 @@ description: 対象プロジェクトに Spec Kit と、Claude Code を主担当
    続けて STAGE をカレントディレクトリにして Claude Code 用の統合を追加する。
    `uvx --from 'git+https://github.com/github/spec-kit.git@980b3d027f4bd7958c35f97f618d854b41320e3f' specify integration install claude`
    既存導入が完全なら次のコマンドで --stage 引数を省略する。版が異なる場合は既存版を記録し、部分的な版の混在を避ける。
-3. `python3 "$SCRIPT" plan --stage "$STAGE"` で追加・保持・追記対象を示す。既存規約と追記内容が衝突する場合は解消してから進む。計画の合意後、同じ引数で plan を apply に替えて実行する。
+3. `python3 "$SCRIPT" plan --stage "$STAGE"` で追加・保持・追記対象を示す。既存規約と追記内容が衝突する場合は解消してから進む。ai-template を初めて導入する対象では `--record-version` を付ける（導入済みの対象には付けない）。計画の合意後、同じ引数で plan を apply に替えて実行する。
 4. 初回導入では対象の `/speckit-constitution`（Codex では `$speckit-constitution`）を実行し、その SKILL.md に従って憲章を制定する。既存憲章は原則と改定要否を確認し、変更が必要な場合に同じ Skill で改定する。完了報告に「制定・改定・既存確認」の区分、憲章のパス・版・判断理由を記録し、構成検証だけで実行済みとしない。対象 CLAUDE.md の分担表に沿って後続の Skill を選び、各作業の引き継ぎに実行した Skill と次に使う Skill、その目的を記録する。変更後の必須チェック、未実行時の扱い、レビュー方針を記録する。レビュー方針の既定値は次のとおり。変更は PR を経由し、利用者本人が確認してマージする。他者の承認は必須にしない。マージ前に検証の成功と、実装とは別のセッションでの AI レビューを確認する。AI レビューを実行できない場合は理由を PR に記録し、利用者がマージの可否を判断する。既存の検証コマンドを AGENTS.md に明記する。
 5. ai-template-verify の手順で構成とプロジェクト固有のチェックを確認する。修復は最大2回。変更パス、終了コード、未実行・残件を報告する。push、deploy、権限変更は個別の明示承認を得る。
 

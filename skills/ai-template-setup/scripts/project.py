@@ -59,7 +59,7 @@ def needs_git_init(root):
     return True
 
 
-def run(mode, root, stage=None):
+def run(mode, root, stage=None, record_version=False):
     initialize = needs_git_init(root)
     if initialize:
         if mode == "verify":
@@ -100,13 +100,15 @@ def run(mode, root, stage=None):
         if not dest.exists():
             missing.append((assets / rel, dest))
             print(f"不足: {rel}")
-    # 版の記録は新規導入だけで置く。導入済みの対象は UPDATE.md の手順で記録する。
-    version = Path("harness/ai-template-version")
-    # 同名の独自ファイルがあり得るため、テンプレート固有の必須コマンドで判定する。
-    installed = "python3 harness/git-policy.py changes" in configured
-    if not installed and not safe_path(root, version).exists():
-        missing.append((assets / version, root / version))
-        print(f"不足: {version}")
+    # 版の記録は初回導入で明示した場合だけ置く。更新時は UPDATE.md の手順で書き換える。
+    if record_version:
+        rel = Path("harness/ai-template-version")
+        dest = safe_path(root, rel)
+        if dest.exists() and not dest.is_file():
+            raise ValueError(f"配置先が競合: {rel}")
+        if not dest.exists():
+            missing.append((assets / rel, dest))
+            print(f"不足: {rel}")
     for skill in BUNDLED:
         source_dir = assets / "skills" / skill
         base = Path(".agents/skills") / skill
@@ -184,8 +186,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["plan", "apply", "verify"])
     parser.add_argument("--stage", type=Path)
+    parser.add_argument("--record-version", action="store_true", help="初回導入で版を記録する")
     args = parser.parse_args()
     try:
-        run(args.mode, Path.cwd(), args.stage)
+        run(args.mode, Path.cwd(), args.stage, args.record_version)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))
