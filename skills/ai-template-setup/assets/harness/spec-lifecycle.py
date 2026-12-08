@@ -81,6 +81,15 @@ def feature_dirs(folder):
     }
 
 
+def has_project_files(folder):
+    # 移動後に __pycache__ などの無視ファイルだけが残ったディレクトリは Feature に数えない。
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", str(folder)],
+        capture_output=True,
+    )
+    return result.returncode != 0 or bool(result.stdout)
+
+
 def check_numbering():
     options = Path(".specify/init-options.json")
     try:
@@ -235,7 +244,8 @@ def main():
         print(f"未移行: {index} がありません")
         return 0
 
-    active = feature_dirs(Path("specs"))
+    active = {name: path for name, path in feature_dirs(Path("specs")).items()
+              if has_project_files(path)}
     archived = feature_dirs(Path("specs-archive"))
     failures = [
         *check_numbering(),

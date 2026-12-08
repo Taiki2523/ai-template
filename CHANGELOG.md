@@ -1,5 +1,14 @@
 # 変更履歴
 
+## v0.2.2
+
+- アーカイブ後に無視ファイル（`__pycache__` など）だけが残った `specs/` のディレクトリで、検査が失敗しないようにする
+- [既存 Feature の一括移行手順](MIGRATION.md) を追加
+
+### 導入先の作業
+
+- `harness/spec-lifecycle.py` を差し替え、`harness/ai-template-version` を `0.2.2` にする
+
 ## v0.2.1
 
 - 移行済みプロジェクトで、`.specify/feature.json` の壊れた JSON や、存在しないディレクトリまたはアーカイブを指す `feature_directory` を検出する
