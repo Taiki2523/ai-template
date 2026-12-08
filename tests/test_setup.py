@@ -20,6 +20,9 @@ class InstallTest(unittest.TestCase):
                     (stage / rel).write_text("fixture")
                 if existing:
                     (root / "AGENTS.md").write_text("existing")
+                    # 独自の checks があっても、初回導入なら版を記録する。
+                    (root / "harness").mkdir()
+                    (root / "harness/checks").write_text("true\n")
                 project.run("plan", root, stage)
                 self.assertFalse((root / ".specify").exists())
                 project.run("apply", root, stage)

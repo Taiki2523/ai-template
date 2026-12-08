@@ -11,7 +11,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
 
 ## 更新する
 
-1. 導入先の `harness/ai-template-version` で現在の版を確認する。ファイルがない場合は v0.1.0 より前として扱う。
+1. 導入先の `harness/ai-template-version` で現在の版を確認する。記録は `0.1.0` の形式で、対応するタグは先頭に `v` を付けた `v0.1.0`。ファイルがない場合は v0.1.0 より前として扱う。
 2. ai-template で更新先のタグを取得してチェックアウトし、Skill を入れ直す。
 
    ```sh
@@ -24,7 +24,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
 5. 変更されたファイルを手で取り込む。ai-template で次の差分を確認する。
 
    ```sh
-   git diff <現在の版> <更新先の版> -- skills/ai-template-setup/assets
+   git diff v<現在の版> v<更新先の版> -- skills/ai-template-setup/assets
    ```
 
    版の記録がない場合は、下の表の対応先と直接比較する。
@@ -37,7 +37,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
    | `skills/<名前>/`（`SKILL.template.md` は `SKILL.md`） | `.agents/skills/<名前>/` |
 
    導入先で独自に変えた内容は残す。
-6. `harness/ai-template-version` を更新先の版にする。
+6. `harness/ai-template-version` を更新先の版（`v` なし）にする。
 7. `./harness/verify.sh` と `project.py verify` を実行し、PR を作る。
 
 ## `harness/checks` の注意
