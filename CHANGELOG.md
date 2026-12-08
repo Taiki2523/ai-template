@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 未リリース
+
+- dependency graph が無効だと dependency review が失敗することを、設定手順に追記
+
+### 導入先の作業
+
+- `.agents/skills/vulnerability-response/references/settings.md` を同梱の最新版に差し替える
+
 ## v0.3.0
 
 - `project-orchestrator`: 作業前の事前条件の確認と、小さなコマンドをまとめて実行する指針を追加
