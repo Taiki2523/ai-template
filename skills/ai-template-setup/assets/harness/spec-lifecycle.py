@@ -124,7 +124,8 @@ def check_feature_pointer():
         target = Path(directory).resolve()
         if target.is_relative_to(Path("specs-archive").resolve()):
             yield f"{pointer}: feature_directory がアーカイブを指しています ({directory})"
-        elif not target.is_dir():
+        # Spec Kit は元のパスを使うため、解決前のパスで存在を確認する。
+        elif not Path(directory).is_dir():
             yield f"{pointer}: feature_directory のディレクトリが存在しません ({directory})"
     except (OSError, ValueError, RuntimeError) as error:
         yield f"{pointer}: feature_directory を確認できません ({error})"
