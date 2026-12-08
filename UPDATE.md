@@ -5,7 +5,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
 ## 版の付け方
 
 - タグは `vMAJOR.MINOR.PATCH` とする。
-- 1.0.0 より前は、導入先で手作業が必要な変更を MINOR、それ以外を PATCH とする。
+- 1.0.0 より前は、導入先で判断が必要な手作業がある変更を MINOR、不具合修正（同梱ファイルの差し替えや数行の追記で済むものを含む）を PATCH とする。
 - 版ごとの変更と導入先の作業は [CHANGELOG](CHANGELOG.md) に書く。
 - リリース時は `skills/ai-template-setup/assets/harness/ai-template-version` と CHANGELOG を更新し、マージ後の `main` にタグを付ける。
 

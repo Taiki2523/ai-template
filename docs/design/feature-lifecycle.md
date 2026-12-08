@@ -53,7 +53,7 @@ Spec Kit は変更ごとに Feature ディレクトリを作る。継続開発�
 2. 反映先の領域を選び、永続仕様の変更案を作る
 3. 既存の記述と矛盾する点を一覧にする。仕様の判断は利用者に確認する
 4. 利用者の確認後、永続仕様を更新する
-5. `specs-archive/` がなければ作り、`git mv specs/<Feature> specs-archive/<Feature>`（名前は変えない）
+5. `specs-archive/` がなければ作り、`git mv specs/<Feature> specs-archive/<Feature>`（名前は変えない）。追跡ファイルがなければ `mv` で移し、`git add specs-archive/<Feature>` を実行する
 6. `docs/` や README など、現役の文書からの参照を直す
 7. `.specify/feature.json` が対象を指していれば削除する
 8. 検査（6章）を実行し、最終差分の検証と別セッションのレビューを行う
@@ -78,6 +78,7 @@ Spec Kit は変更ごとに Feature ディレクトリを作る。継続開発�
 |---|---|
 | 採番の設定 | `feature_numbering` が `timestamp` でない |
 | 完了の滞留 | `specs/` に、全タスクが完了した Feature がある |
+| 作業中の Feature | `.specify/feature.json` の JSON が壊れているか、`feature_directory` が存在するディレクトリを指していない、または `specs-archive/` を指している（ファイルまたはキーがなければ成功） |
 | 参照 | 現役のファイルが `specs-archive/` や、存在しない `specs/<Feature>` を参照している |
 | 一覧 | `docs/specs/` の文書と README の一覧が一致しない |
 | 二重配置 | 同じ名前が `specs/` と `specs-archive/` の両方にある |

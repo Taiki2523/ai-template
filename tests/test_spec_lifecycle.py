@@ -38,7 +38,34 @@ class SpecLifecycleTest(unittest.TestCase):
         self.write("docs/specs/README.md", "## 領域の一覧\n\n| 文書 | 扱う範囲 |\n|---|---|\n")
 
     def test_unmigrated_succeeds_without_git_or_options(self):
+        self.write(".specify/feature.json", "{")
         self.assertIn("未移行", self.check(0))
+
+    def test_feature_pointer_accepts_missing_key_and_active_directory(self):
+        self.migrate()
+        self.write(".specify/feature.json", "{}")
+        self.check(0)
+        self.write("specs/001-current/spec.md", "# 作業中")
+        self.write(".specify/feature.json", '{"feature_directory": "specs/001-current"}')
+        self.check(0)
+
+    def test_feature_pointer_rejects_missing_and_archived_directories(self):
+        self.migrate()
+        self.write("specs-archive/001-old/spec.md", "# 終了")
+        for directory, reason in (
+            ("specs/001-missing", "ディレクトリが存在しません"),
+            ("specs-archive/001-old", "アーカイブを指しています"),
+        ):
+            with self.subTest(directory=directory):
+                self.write(".specify/feature.json", f'{{"feature_directory": "{directory}"}}')
+                output = self.check(1)
+                self.assertIn(".specify/feature.json: feature_directory", output)
+                self.assertIn(reason, output)
+
+    def test_feature_pointer_reports_malformed_json(self):
+        self.migrate()
+        self.write(".specify/feature.json", "{")
+        self.assertIn(".specify/feature.json: JSON を読み込めません (Expecting", self.check(1))
 
     def test_all_checks_succeed(self):
         self.migrate()
