@@ -7,6 +7,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   # 例: npm / maven / gradle / pip / uv / cargo / gomod / docker
   # - package-ecosystem: npm
   #   directory: /
@@ -14,3 +17,6 @@ updates:
   #     interval: weekly
   #   commit-message:
   #     prefix: chore
+  #   groups:
+  #     minor-and-patch:
+  #       update-types: [minor, patch]
