@@ -34,8 +34,8 @@ setup を再適用しても、導入済みのファイルは上書きされま�
    | `assets/` のファイル | 導入先 |
    |---|---|
    | `rules/AGENTS.md`、`rules/CLAUDE.md` | `AGENTS.md`、`CLAUDE.md` |
-   | `required-checks` | `harness/checks` |
-   | `harness/*` | `harness/*` |
+   | `required-checks` と `harness/checks` の両方 | `harness/checks`（導入先独自の行は残して統合する） |
+   | `harness/` のその他のファイル | `harness/` の同名ファイル |
    | `skills/<名前>/`（`SKILL.template.md` は `SKILL.md`） | `.agents/skills/<名前>/` |
 
    導入先で独自に変えた内容は残す。
