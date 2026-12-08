@@ -32,4 +32,6 @@ Git 運用の必須検証には Python 3.9 以上、GitHub.com の origin、認�
 
 プロジェクト開始時はルートの 要件定義書.md を所定の7節で記入し、`/grilling` で壁打ちする。利用者が内容に合意した後に決定事項と合意日を記録し、`python3 harness/requirements.py` が通ってから機能仕様の作成に進む。 雛形は ai-template-setup の assets/要件定義書.md を使う。
 
+`docs/specs/README.md` がある導入先では、完了・中止した Feature の整理に同梱の `spec-archive` Skill を使います。`python3 harness/spec-lifecycle.py` は永続仕様と Feature の整合性を検査します。
+
 同梱の grilling は Matt Pocock 氏の MIT ライセンスのスキルです（[LICENSE](skills/ai-template-setup/assets/skills/grilling/LICENSE)）。

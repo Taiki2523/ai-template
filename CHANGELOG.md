@@ -1,14 +1,16 @@
 # 変更履歴
 
-## 未リリース
+## v0.2.0
 
-- 仕様のライフサイクルの規約と、永続仕様の目次 `docs/specs/README.md` を追加（[設計仕様](docs/design/feature-lifecycle.md) の段階1）
+- 仕様のライフサイクルの規約と、永続仕様の目次 `docs/specs/README.md` を追加（[設計仕様](docs/design/feature-lifecycle.md) の段階1と2）
+- アーカイブ用の `spec-archive` Skill と、検査 `harness/spec-lifecycle.py` を追加
 - 新規導入では Feature の採番を `timestamp` にする
 - 旧版の Skill 確認の行がある `harness/checks` に、重複する行を追記しない
 
 ### 導入先の作業
 
 - `AGENTS.md` に「仕様のライフサイクル」の節を、`CLAUDE.md` に Feature の完了の手順を追加する
+- `apply` で `spec-archive` Skill、`harness/spec-lifecycle.py`、`harness/checks` の登録行が追加される。目次がない間、検査は「未移行」で成功する
 - `.specify/init-options.json` の `feature_numbering` を `timestamp` にする
 - Feature がない場合は `apply` で `docs/specs/README.md` が追加される。Feature がある場合は追加されない（移行手順は未提供。目次ができるまで、ライフサイクルの規約は適用されない）
 - v0.1.0 の更新で追記した Skill 確認の行が旧版の行と重複していれば、削除してよい

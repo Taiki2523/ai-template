@@ -63,6 +63,8 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual(numbering, "sequential" if existing else "timestamp")
                 self.assertEqual((root / "docs/specs/README.md").is_file(), not existing)
                 added = (root / "harness/checks").read_text()
+                self.assertTrue((root / "harness/spec-lifecycle.py").is_file())
+                self.assertIn("shared: python3 harness/spec-lifecycle.py", added.splitlines())
                 for line in project.COVERED_BY:
                     self.assertEqual(line in added.splitlines(), not existing)
                 rules = (root / "AGENTS.md").read_bytes()

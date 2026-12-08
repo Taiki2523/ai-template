@@ -20,7 +20,7 @@ SKILL_USAGE = {
     "converge": "実装後に仕様・計画・タスクと照合し、残作業を tasks.md に追加する。",
 }
 AGENTS = (".agents", ".claude")
-BUNDLED = ("grilling", "project-orchestrator")
+BUNDLED = ("grilling", "project-orchestrator", "spec-archive")
 REQUIRED = [Path(".specify/memory/constitution.md")] + [
     Path(f"{agent}/skills/speckit-{name}/SKILL.md")
     for agent in AGENTS
@@ -100,7 +100,8 @@ def run(mode, root, stage=None, record_version=False):
     if not requirements.exists():
         missing.append((assets / requirements.name, requirements))
         print("不足: 要件定義書.md")
-    for name in ("verify.sh", "checks", "git-policy.py", "github-protection.md", "requirements.py"):
+    for name in ("verify.sh", "checks", "git-policy.py", "github-protection.md",
+                 "requirements.py", "spec-lifecycle.py"):
         rel = Path("harness") / name
         dest = safe_path(root, rel)
         if dest.exists() and not dest.is_file():

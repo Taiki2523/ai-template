@@ -15,7 +15,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
 2. ai-template で更新先のタグを取得してチェックアウトし、Skill を入れ直す。
 
    ```sh
-   git fetch --tags && git switch --detach v0.1.0
+   git fetch --tags && git switch --detach v<更新先の版>
    npx skills add . -a claude-code -a codex -g
    ```
 
