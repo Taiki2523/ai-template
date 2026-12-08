@@ -18,7 +18,7 @@ Node.js と npx を用意し、このリポジトリのチェックアウトで�
 npx skills add . -a claude-code -a codex -g
 ```
 
-GitHub の既定ブランチにこの版が公開された後は `npx skills add Taiki2523/ai-template -a claude-code -a codex -g` で導入できる。対象プロジェクトで Claude Code を開き、`/ai-template-setup このプロジェクトにAI駆動開発環境を構築して` と依頼する。調査だけなら `/ai-template-audit`、導入後の確認は `/ai-template-verify` を使う（Codex では `/` を `$` に読み替える）。セットアップには Python 3、Git、uvx と初回の公式配布元へのアクセスが必要。Linux / WSL2 と、Claude Code・Codex 用の Spec Kit v1.4.3 を対象とする。既存構成との衝突時は報告されたパスを確認し、調整後に再実行する。CI を希望する場合は `harness/verify.sh ci` を実行する GitHub Actions の workflow を追加できる。CD とセキュリティ検査は未対応。
+GitHub の既定ブランチにこの版が公開された後は `npx skills add Taiki2523/ai-template -a claude-code -a codex -g` で導入できる。対象プロジェクトで Claude Code を開き、`/ai-template-setup このプロジェクトにAI駆動開発環境を構築して` と依頼する。調査だけなら `/ai-template-audit`、導入後の確認は `/ai-template-verify` を使う（Codex では `/` を `$` に読み替える）。セットアップには Python 3、Git、uvx と初回の公式配布元へのアクセスが必要。Linux / WSL2 と、Claude Code・Codex 用の Spec Kit v1.4.3 を対象とする。既存構成との衝突時は報告されたパスを確認し、調整後に再実行する。CI を希望する場合は `harness/verify.sh ci` を実行する GitHub Actions の workflow を追加できる。脆弱性対応の手順は同梱の `vulnerability-response` Skill にまとめ、希望すれば `SECURITY.md` と Issue テンプレートも追加できる。CD と CI でのセキュリティ検査は未対応。
 
 配布仕様は [Codex Skills](https://developers.openai.com/codex/skills) と [Skills CLI](https://github.com/vercel-labs/skills) を参照。
 

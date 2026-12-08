@@ -3,10 +3,16 @@
 ## 未リリース
 
 - GitHub Actions で Git 運用の検査と `./harness/verify.sh ci` を実行する workflow の雛形を追加。`project.py` の `--ci` を指定した場合だけ配る
+- 脆弱性対応の `vulnerability-response` Skill と、`AGENTS.md` の「脆弱性対応」の節を追加
+- `SECURITY.md` と脆弱性の Issue テンプレートを追加。`project.py` の `--security` を指定した場合だけ配る
 
 ### 導入先の作業
 
-任意。CI を使う場合だけ行う。
+- `project.py apply` で `vulnerability-response` Skill を追加し、`AGENTS.md` に「脆弱性対応」の節を追記する
+- 任意: `project.py apply --security` で `SECURITY.md` と Issue テンプレートを追加する。非公開リポジトリでは `SECURITY.md` を削除する
+- 任意: 検出機能の有効化とラベルの作成（Skill の `references/settings.md`）
+
+次は CI を使う場合だけ行う。
 
 - `project.py apply --ci` で `.github/workflows/harness-verify.yml` を追加する
 - 既定ブランチが `main` でなければ直し、`harness/checks` の `shared:` と `ci:` の行が使う言語やツールの準備を書き足す
