@@ -15,21 +15,63 @@ REFERENCE = re.compile(
     rf"(?<![\w./-])(?:\.{{1,2}}/|/)*(specs(?:-archive)?)/({FEATURE_NAME})"
     r'''(?=$|[\s/`'"<>|)\]}]|[.,:;!?](?![\w-]))'''
 )
-MARKDOWN_LINK = re.compile(
-    r"(?<!!)\[[^\]\n]*\]\(\s*(<[^>\n]*>|[^)\n]+?)\s*\)"
-)
-ARCHIVE_DIRECTORY = re.compile(r"(?:\.{1,2}/|/)*specs-archive/?")
+# Inline links and reference definitions share destination and title syntax.
+DESTINATION = r'<[^<>\n]*>|(?:[^\s<>()\\]|\\[^\n]|\((?:[^\s()\\]|\\[^\n])*\))+'
+TITLE = r"""[ \t]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\))"""
+LINK_TARGET = rf"(?P<destination>{DESTINATION})(?:{TITLE})?"
+MARKDOWN_LINK = re.compile(rf"(?<!!)\[[^\]\n]*\]\([ \t]*{LINK_TARGET}[ \t]*\)")
+REFERENCE_DEFINITION = re.compile(rf"^ {{0,3}}\[(?P<label>[^\]\n]+)\]:[ \t]*{LINK_TARGET}[ \t]*$")
+REFERENCE_LINK = re.compile(r"\[([^\]]+)\](?:\[([^\]]*)\])?")
+EXTERNAL = r"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)"
+EXTERNAL_URL = re.compile(rf"""(?<![\w./-]){EXTERNAL}[^\s<>`"'|]+""")
+TABLE_SEPARATOR = re.compile(r":?-+:?")
 TASK = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+\[([ xX])\](?=\s|$)", re.MULTILINE)
 EXCLUDED = {".agents", ".claude", ".specify", "specs-archive"}
 
 
-def link_destination(link):
-    destination = link[1]
-    if destination.startswith("<") and destination.endswith(">"):
+def markdown_links(line):
+    definition = REFERENCE_DEFINITION.fullmatch(line)
+    if definition:
+        yield definition
+    else:
+        yield from MARKDOWN_LINK.finditer(line)
+
+
+def resolve_destination(source, destination, root, *, markdown=True):
+    if markdown and destination.startswith("<"):
         destination = destination[1:-1]
-    if not re.match(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)", destination):
-        destination = unquote(destination)
-    return destination
+    if re.match(EXTERNAL, destination):
+        return None, destination
+    if markdown:
+        destination = unquote(re.split(r"[?#]", destination, maxsplit=1)[0])
+    if not destination:
+        return None, destination
+    base = root if destination.startswith("/") else root / source.parent
+    return (base / destination.lstrip("/")).resolve(), destination
+
+
+def reference_label(label):
+    return " ".join(label.split()).casefold()
+
+
+def link_problem(target, root, active):
+    if target is None or not target.is_relative_to(root):
+        return None
+    components = target.relative_to(root).parts
+    if components[:1] == ("specs-archive",):
+        return "アーカイブへの参照"
+    if (len(components) >= 2 and components[0] == "specs"
+            and FEATURE.fullmatch(components[1]) and components[1] not in active):
+        return "存在しない Feature への参照"
+    return None
+
+
+def table_cells(line):
+    return re.split(r"(?<!\\)\|", line.strip().strip("|"))
+
+
+def is_separator(cells):
+    return all(TABLE_SEPARATOR.fullmatch(cell.strip()) for cell in cells)
 
 
 def feature_dirs(folder):
@@ -64,6 +106,7 @@ def check_completed(active):
 
 
 def check_references(active):
+    root = Path.cwd()
     try:
         result = subprocess.run(
             ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -94,14 +137,16 @@ def check_references(active):
         for number, line in enumerate(content.splitlines(), 1):
             parts = []
             start = 0
-            for link in MARKDOWN_LINK.finditer(line):
-                destination = link_destination(link)
-                if ARCHIVE_DIRECTORY.fullmatch(destination):
-                    yield f"{path}:{number}: アーカイブへの参照 ({destination})"
-                parts.extend((line[start:link.start(1)], destination))
-                start = link.end(1)
+            for link in markdown_links(line):
+                target, destination = resolve_destination(path, link["destination"], root)
+                problem = link_problem(target, root, active)
+                if problem:
+                    yield f"{path}:{number}: {problem} ({destination})"
+                parts.extend((line[start:link.start("destination")], " "))
+                start = link.end()
             parts.append(line[start:])
-            for match in REFERENCE.finditer("".join(parts)):
+            prose = EXTERNAL_URL.sub(" ", "".join(parts))
+            for match in REFERENCE.finditer(prose):
                 directory, feature = match.groups()
                 if directory == "specs-archive":
                     yield f"{path}:{number}: アーカイブへの参照 ({match[0]})"
@@ -121,21 +166,41 @@ def check_index(index):
     except (OSError, UnicodeError) as error:
         yield f"{index}: 領域の一覧を読み込めません ({error})"
         return
+    root = Path.cwd()
+    directory = root / index.parent
+    definitions = {}
     for line in lines:
+        match = REFERENCE_DEFINITION.fullmatch(line)
+        if match:
+            definitions.setdefault(reference_label(match["label"]), match["destination"])
+
+    for offset, line in enumerate(lines):
         line = line.strip()
         if line.startswith("#"):
             in_list = line == "## 領域の一覧"
-        if in_list and line.startswith("|"):
-            cell = line.split("|", 2)[1].strip()
-            link = MARKDOWN_LINK.fullmatch(cell)
-            filename = (link_destination(link) if link else cell).strip("`")
-            filename = filename.removeprefix("./")
-            if filename.endswith(".md"):
-                listed.add(filename)
+        if not in_list or "|" not in line or REFERENCE_DEFINITION.fullmatch(line):
+            continue
+        cells = table_cells(line)
+        next_cells = table_cells(lines[offset + 1]) if offset + 1 < len(lines) else []
+        if is_separator(cells) or (len(next_cells) == len(cells) and is_separator(next_cells)):
+            continue
+        cell = cells[0].strip()
+        link = MARKDOWN_LINK.fullmatch(cell)
+        reference = REFERENCE_LINK.fullmatch(cell)
+        if link:
+            destination = link["destination"]
+        elif reference:
+            destination = definitions.get(reference_label(reference[2] or reference[1]), "")
+        else:
+            destination = cell.removeprefix("`").removesuffix("`")
+        target, display = resolve_destination(index, destination, root, markdown=bool(link or reference))
+        if (target is None or not target.is_relative_to(directory) or target == root / index
+                or target.suffix != ".md" or not target.is_file()):
+            yield f"{index}: 領域一覧に対応する文書がありません ({display or cell})"
+        else:
+            listed.add(target.relative_to(directory).as_posix())
     for name in sorted(documents - listed):
         yield f"{index.parent / name}: {index} の領域一覧に未掲載"
-    for name in sorted(listed - documents):
-        yield f"{index}: 領域一覧に対応する文書がありません ({name})"
 
 
 def main():

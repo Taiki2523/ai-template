@@ -81,8 +81,8 @@ class SpecLifecycleTest(unittest.TestCase):
                    "[保管先](<../specs%2Darchive/>)\n")
         self.write("example.py", 'archive = Path("specs-archive")\n')
         self.assertEqual(self.check(1).splitlines(), [
-            "docs/guide.md:1: アーカイブへの参照 (../specs-archive/001-認証)",
-            "docs/guide.md:2: アーカイブへの参照 (../specs-archive/001-認証)",
+            "docs/guide.md:1: アーカイブへの参照 (../specs-archive/001-認証/spec.md)",
+            "docs/guide.md:2: アーカイブへの参照 (../specs-archive/001-認証/account settings.md)",
             "docs/guide.md:3: アーカイブへの参照 (../specs-archive/)",
         ])
 
@@ -94,6 +94,60 @@ class SpecLifecycleTest(unittest.TestCase):
         self.write("docs/specs/account settings.md", "# アカウント設定")
         self.write("docs/specs/認証.md", "# 認証")
         self.check(0)
+
+    def test_local_links_are_resolved_relative_to_the_source(self):
+        self.migrate()
+        self.write("docs/guide.md",
+                   '[ローカル](specs/001-local/spec.md "タイトル")\n'
+                   '[ローカル]: specs-archive/001-local/spec.md\n'
+                   '[保管先](../specs/../specs-archive#一覧 "タイトル")\n'
+                   "[欠落]: <../specs/%30%30%31-missing/notes (draft).md#節> 'タイトル'\n"
+                   '[保管先2]: /specs-archive/001-old/spec.md (タイトル)\n'
+                   '[回避](../specs-archive/../docs/guide.md)\n'
+                   '[節](#specs/001-missing)\n'
+                   '`specs/002-missing/spec.md`\n')
+        self.assertEqual(self.check(1).splitlines(), [
+            "docs/guide.md:3: アーカイブへの参照 (../specs/../specs-archive)",
+            "docs/guide.md:4: 存在しない Feature への参照 (../specs/001-missing/notes (draft).md)",
+            "docs/guide.md:5: アーカイブへの参照 (/specs-archive/001-old/spec.md)",
+            "docs/guide.md:8: 存在しない Feature への参照 (specs/002-missing)",
+        ])
+
+    def test_external_urls_are_ignored_in_links_and_prose(self):
+        self.migrate()
+        self.write("README.md",
+                   '[外部](https://example.test/specs/001-remote "タイトル")\n'
+                   '[外部]: <//example.test/specs-archive/001-old/spec.md>\n'
+                   '参照先は https://example.test/specs/001-remote です。\n'
+                   '<//example.test/specs-archive/001-old/spec.md>\n'
+                   '[外部2](custom:specs/001-remote)\n'
+                   '比較 https://example.test/specs/001-remote と `specs/002-local`\n')
+        self.assertEqual(self.check(1).splitlines(), [
+            "README.md:6: 存在しない Feature への参照 (specs/002-local)",
+        ])
+
+    def test_index_checks_each_data_row(self):
+        self.migrate()
+        self.write("docs/specs/README.md",
+                   '## 領域の一覧\n'
+                   '| 文書 | 扱う範囲 |\n'
+                   '| :--- | ---: |\n'
+                   '| [API][api] | 有効 |\n'
+                   '| [設定](/docs/specs/config.md#概要 "設定") | 有効 |\n'
+                   '| 説明だけ | 無効 |\n'
+                   '| [外部](//example.test/api.md) | 無効 |\n'
+                   '| [別ディレクトリ](../other.md) | 無効 |\n'
+                   '| [拡張子違い](./existing.txt) | 無効 |\n'
+                   '| [空]() | 無効 |\n'
+                   '\n[api]: <../specs/./api.md#概要> "API"\n')
+        self.write("docs/specs/api.md", "# API")
+        self.write("docs/specs/config.md", "# 設定")
+        self.write("docs/other.md", "# 別ディレクトリ")
+        self.write("docs/specs/existing.txt", "text")
+        self.assertEqual(self.check(1).splitlines(), [
+            f"docs/specs/README.md: 領域一覧に対応する文書がありません ({target})"
+            for target in ("説明だけ", "//example.test/api.md", "../other.md", "./existing.txt", "[空]()")
+        ])
 
     def test_all_failures_reported_in_one_run(self):
         self.migrate()
