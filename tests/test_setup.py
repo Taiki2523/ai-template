@@ -82,6 +82,12 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual((root / "harness/checks").read_bytes(), checks)
                 self.assertEqual((root / "CLAUDE.md").read_text(), claude + "利用者の追記\n")
                 project.run("verify", root)
+                if not existing:
+                    full = (root / "AGENTS.md").read_text()
+                    (root / "AGENTS.md").write_text(full.replace("## 仕様のライフサイクル", ""))
+                    with self.assertRaisesRegex(ValueError, "仕様のライフサイクル"):
+                        project.run("verify", root)
+                    (root / "AGENTS.md").write_text(full)
                 # 指定がなければ、再適用で版を書き込まない。
                 version.unlink()
                 project.run("apply", root, stage)
