@@ -1,5 +1,16 @@
 # 変更履歴
 
+## v0.2.1
+
+- 移行済みプロジェクトで、`.specify/feature.json` の壊れた JSON や、存在しないディレクトリまたはアーカイブを指す `feature_directory` を検出する
+- 追跡ファイルがない Feature のアーカイブ手順を追加する
+
+### 導入先の作業
+
+- `harness/spec-lifecycle.py` と `.agents/skills/spec-archive/SKILL.md` を同梱の最新版に差し替える
+- `AGENTS.md` のアーカイブ手順に、追跡ファイルがない場合は `mv` で移して `git add` する手順を追記する
+- `harness/ai-template-version` を `0.2.1` に更新する
+
 ## v0.2.0
 
 - 仕様のライフサイクルの規約と、永続仕様の目次 `docs/specs/README.md` を追加（[設計仕様](docs/design/feature-lifecycle.md) の段階1と2）

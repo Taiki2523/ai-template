@@ -105,6 +105,31 @@ def check_completed(active):
                 yield f"{tasks}: 全タスクが完了した Feature が specs/ に残っています"
 
 
+def check_feature_pointer():
+    pointer = Path(".specify/feature.json")
+    try:
+        settings = json.loads(pointer.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return
+    except (OSError, ValueError) as error:
+        yield f"{pointer}: JSON を読み込めません ({error})"
+        return
+    if not isinstance(settings, dict) or "feature_directory" not in settings:
+        return
+    directory = settings["feature_directory"]
+    if not isinstance(directory, str) or not directory.strip():
+        yield f"{pointer}: feature_directory にディレクトリのパスを指定してください"
+        return
+    try:
+        target = Path(directory).resolve()
+        if target.is_relative_to(Path("specs-archive").resolve()):
+            yield f"{pointer}: feature_directory がアーカイブを指しています ({directory})"
+        elif not target.is_dir():
+            yield f"{pointer}: feature_directory のディレクトリが存在しません ({directory})"
+    except (OSError, ValueError, RuntimeError) as error:
+        yield f"{pointer}: feature_directory を確認できません ({error})"
+
+
 def check_references(active):
     root = Path.cwd()
     try:
@@ -213,6 +238,7 @@ def main():
     archived = feature_dirs(Path("specs-archive"))
     failures = [
         *check_numbering(),
+        *check_feature_pointer(),
         *check_completed(active),
         *check_references(active),
         *check_index(index),
