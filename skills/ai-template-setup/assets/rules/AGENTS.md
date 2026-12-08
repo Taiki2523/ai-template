@@ -2,12 +2,17 @@
 
 Claude Code と Codex の両方に適用する。作業の進め方と分担は `CLAUDE.md` に置く。
 
-- 仕様・計画・タスクは Spec Kit で管理する。
+- 仕様・計画・タスクは Spec Kit で管理する。脆弱性の修正は `vulnerability-response` Skill の判定に従う。
 - JSONをターミナルに表示するときは `jq` を使う。ファイル全体は `jq . path/to/file.json`、コマンドが返すJSONは `command | jq .` で表示する。
 - 作業ブランチは type/topic、コミット件名は type(scope): summary（scope 省略可）とする。
 - 既定ブランチへの変更は直接 push せず PR を経由し、利用者本人がマージする。他者の承認は不要。
 - 変更後は `./harness/verify.sh` を実行し、失敗したチェックと終了コードを報告する。必須チェックの未実行は、理由を添えて報告する。
-- アプリ固有のテストや lint を導入したら、`harness/checks` に登録する。
+- アプリ固有のテストや lint を導入したら、`harness/checks` に登録する。CI でも実行する行には `shared: `（CI だけなら `ci: `）を付ける。
+
+## 脆弱性対応
+
+- 脆弱性や認証情報の漏洩を扱うときは `vulnerability-response` Skill に従う。Spec Kit を使うかもこの Skill で決める。
+- 公開の Issue、PR、コミット、ログに、攻撃手順、悪用条件、認証情報を書かない。漏洩した認証情報は、まず失効・再発行を利用者に依頼する。
 
 ## Codex が Claude から依頼を受けた場合
 

@@ -20,7 +20,17 @@ SKILL_USAGE = {
     "converge": "実装後に仕様・計画・タスクと照合し、残作業を tasks.md に追加する。",
 }
 AGENTS = (".agents", ".claude")
-BUNDLED = ("grilling", "project-orchestrator", "spec-archive")
+BUNDLED = ("grilling", "project-orchestrator", "spec-archive", "vulnerability-response")
+# 希望された場合だけ配るファイル: 配置先と assets 内の元
+CI_FILES = {".github/workflows/harness-verify.yml": "workflows/harness-verify.yml"}
+SECURITY_FILES = {"SECURITY.md": "security/SECURITY.md",
+                  ".github/ISSUE_TEMPLATE/vulnerability.md": "security/vulnerability.md",
+                  ".github/workflows/dependency-review.yml": "security/dependency-review.yml",
+                  ".github/workflows/secret-scan.yml": "security/secret-scan.yml",
+                  ".github/dependabot.yml": "security/dependabot.yml"}
+# GitHub が同じ役割で読む別の場所。いずれかがあれば重ねて置かない。
+ALTERNATIVES = {"SECURITY.md": (".github/SECURITY.md", "docs/SECURITY.md"),
+                ".github/dependabot.yml": (".github/dependabot.yaml",)}
 REQUIRED = [Path(".specify/memory/constitution.md")] + [
     Path(f"{agent}/skills/speckit-{name}/SKILL.md")
     for agent in AGENTS
@@ -66,7 +76,7 @@ def needs_git_init(root):
     return True
 
 
-def run(mode, root, stage=None, record_version=False):
+def run(mode, root, stage=None, record_version=False, ci=False, security=False):
     initialize = needs_git_init(root)
     if initialize:
         if mode == "verify":
@@ -130,6 +140,19 @@ def run(mode, root, stage=None, record_version=False):
                 raise ValueError(f"配置先が競合: {rel}")
         missing.append((assets / index, root / index))
         print(f"不足: {index}")
+    # 任意の配布物は希望された場合だけ置く。既存のファイルは保持する。
+    optional = {**(CI_FILES if ci else {}), **(SECURITY_FILES if security else {})}
+    for name, origin in optional.items():
+        rel = Path(name)
+        if any((root / other).is_file() for other in ALTERNATIVES.get(name, ())):
+            continue
+        for part in (rel, *rel.parents):
+            path = safe_path(root, part)
+            if path.exists() and (not path.is_file() if part == rel else not path.is_dir()):
+                raise ValueError(f"配置先が競合: {part}")
+        if not (root / rel).exists():
+            missing.append((assets / origin, root / rel))
+            print(f"不足: {rel}")
     options = safe_path(root, Path(".specify/init-options.json"))
     if options.is_file():
         timestamp = json.loads(options.read_text()).get("feature_numbering") == "timestamp"
@@ -230,8 +253,10 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=["plan", "apply", "verify"])
     parser.add_argument("--stage", type=Path)
     parser.add_argument("--record-version", action="store_true", help="初回導入で版を記録する")
+    parser.add_argument("--ci", action="store_true", help="GitHub Actions の workflow を追加する")
+    parser.add_argument("--security", action="store_true", help="SECURITY.md、Issue テンプレート、依存と Secrets の検査を追加する")
     args = parser.parse_args()
     try:
-        run(args.mode, Path.cwd(), args.stage, args.record_version)
+        run(args.mode, Path.cwd(), args.stage, args.record_version, args.ci, args.security)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

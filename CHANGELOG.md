@@ -4,11 +4,28 @@
 
 - `project-orchestrator`: 作業前の事前条件の確認と、小さなコマンドをまとめて実行する指針を追加
 - Claude Code と Codex のトークン使用量を集計する任意のスクリプトを追加（[使い方](README.md#トークン使用量を調べる任意)）
+- GitHub Actions で Git 運用の検査と `./harness/verify.sh ci` を実行する workflow の雛形を追加。`project.py` の `--ci` を指定した場合だけ配る
+- 脆弱性対応の `vulnerability-response` Skill と、`AGENTS.md` の「脆弱性対応」の節を追加
+- `SECURITY.md` と脆弱性の Issue テンプレートを追加。`project.py` の `--security` を指定した場合だけ配る
+- `--security` で、dependency review（公開）と Gitleaks（非公開）の workflow、`dependabot.yml` も配る
 
 ### 導入先の作業
 
 - `.agents/skills/project-orchestrator/SKILL.md` に追記の2文を取り込み、`harness/ai-template-version` を `0.3.0` にする
 - 計測スクリプトは `ai-template-setup` Skill の同梱物で、導入先の変更は不要（Skill を入れ直す）
+- `project.py apply` で `vulnerability-response` Skill を追加し、`AGENTS.md` に「脆弱性対応」の節を追記し、Spec Kit の行に脆弱性の修正の扱いを書き足す
+- 憲章（`.specify/memory/constitution.md`）が変更すべてに Spec Kit を求めている場合は、脆弱性対応の例外を加えるか、脆弱性の修正でも Spec Kit を使うかを利用者に確認する。
+- 任意: `project.py apply --security` で `SECURITY.md`、Issue テンプレート、検査の workflow、`dependabot.yml` を追加する。`dependabot.yml` に使っている ecosystem を書き足し、同じ検査をする既存の workflow があれば重複する分を削除する。非公開では Gitleaks が Actions の利用時間を消費する。非公開リポジトリでは `SECURITY.md` を削除する。公開リポジトリで置く場合は、Private vulnerability reporting の有効化が必要（有効にしない場合は `SECURITY.md` を削除するか、別の非公開の連絡先に書き換える）
+- 任意: 検出機能の有効化とラベルの作成（Skill の `references/settings.md`）
+
+次は CI を使う場合だけ行う。
+
+- `project.py apply --ci` で `.github/workflows/harness-verify.yml` を追加する
+- 既定ブランチが `main` でなければ直し、`harness/checks` の `shared:` と `ci:` の行が使う言語やツールの準備を書き足す
+- `harness/checks` の接頭辞なしの行は CI で実行されない。CI でも実行する行に `shared:` か `ci:` を付け、`AGENTS.md` の `harness/checks` の説明にもこの区別を追記する
+- `.claude/`、`.agents/`、`.specify/` の必須ファイルが `.gitignore` の対象でないことを確認する
+- 同じ検査を実行する既存の workflow があれば、重複を確認する
+- 非公開リポジトリでは Actions の利用時間を消費する
 
 ## v0.2.2
 

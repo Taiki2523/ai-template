@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -10,7 +11,117 @@ project = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(project)
 
 
+WORKFLOW = Path(".github/workflows/harness-verify.yml")
+
+
+def make_stage(stage):
+    for rel in project.REQUIRED:
+        (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+        (stage / rel).write_text("fixture")
+    (stage / ".specify/init-options.json").write_text("{}")
+
+
 class InstallTest(unittest.TestCase):
+    def test_ci_is_opt_in_and_keeps_existing_workflow(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, stage = Path(temp, "root"), Path(temp, "stage")
+            root.mkdir()
+            make_stage(stage)
+            project.run("apply", root, stage)
+            self.assertFalse((root / ".github").exists())
+            project.run("plan", root, ci=True)
+            self.assertFalse((root / ".github").exists())
+            project.run("apply", root, ci=True)
+            self.assertTrue((root / WORKFLOW).is_file())
+            (root / WORKFLOW).write_text("edited")
+            project.run("apply", root, ci=True)
+            self.assertEqual((root / WORKFLOW).read_text(), "edited")
+            project.run("verify", root)
+
+    def test_ci_conflict_stops_before_writing(self):
+        for blocked in (".github", ".github/workflows", str(WORKFLOW), "link"):
+            with self.subTest(blocked=blocked), tempfile.TemporaryDirectory() as temp:
+                root, stage = Path(temp, "root"), Path(temp, "stage")
+                root.mkdir()
+                make_stage(stage)
+                if blocked == "link":
+                    (root / ".github").symlink_to("elsewhere")
+                elif blocked == str(WORKFLOW):
+                    (root / WORKFLOW).mkdir(parents=True)
+                else:
+                    (root / blocked).parent.mkdir(parents=True, exist_ok=True)
+                    (root / blocked).write_text("file")
+                before = sorted(root.rglob("*"))
+                with self.assertRaisesRegex(ValueError, "配置先が競合|リンク先"):
+                    project.run("apply", root, stage, ci=True)
+                self.assertEqual(sorted(root.rglob("*")), before)
+
+    def test_security_files_are_opt_in_and_respect_existing_policy(self):
+        for policy in (None, ".github/SECURITY.md", "docs/SECURITY.md", "SECURITY.md"):
+            with self.subTest(policy=policy), tempfile.TemporaryDirectory() as temp:
+                root, stage = Path(temp, "root"), Path(temp, "stage")
+                root.mkdir()
+                make_stage(stage)
+                if policy:
+                    (root / policy).parent.mkdir(parents=True, exist_ok=True)
+                    (root / policy).write_text("own")
+                project.run("apply", root, stage)
+                template = root / ".github/ISSUE_TEMPLATE/vulnerability.md"
+                self.assertFalse(template.exists())
+                self.assertEqual((root / "SECURITY.md").exists(), policy == "SECURITY.md")
+                skill = root / ".agents/skills/vulnerability-response"
+                self.assertTrue((skill / "references/settings.md").is_file())
+                project.run("apply", root, security=True)
+                self.assertTrue(template.is_file())
+                template.write_text("edited")
+                project.run("apply", root, security=True)
+                self.assertEqual(template.read_text(), "edited")
+                self.assertEqual((root / "SECURITY.md").exists(), policy in (None, "SECURITY.md"))
+                if policy:
+                    self.assertEqual((root / policy).read_text(), "own")
+                project.run("verify", root)
+
+    def test_security_checks_are_added_without_duplicating_dependabot(self):
+        for own in (False, True):
+            with self.subTest(own=own), tempfile.TemporaryDirectory() as temp:
+                root, stage = Path(temp, "root"), Path(temp, "stage")
+                root.mkdir()
+                make_stage(stage)
+                if own:
+                    (root / ".github").mkdir()
+                    (root / ".github/dependabot.yaml").write_text("own")
+                project.run("apply", root, stage, security=True)
+                for name in ("dependency-review", "secret-scan"):
+                    self.assertTrue((root / f".github/workflows/{name}.yml").is_file())
+                self.assertEqual((root / ".github/dependabot.yml").exists(), not own)
+
+    def test_installed_harness_runs_in_ci_mode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, stage = Path(temp, "root"), Path(temp, "stage")
+            root.mkdir()
+            make_stage(stage)
+            project.run("apply", root, stage, ci=True)
+            requirements = root / "要件定義書.md"
+            sections = [f"## {name}\n\n記入\n" for name in (
+                "背景・目的", "利用者・利用場面", "対象範囲・対象外", "機能要件",
+                "制約・非機能要件", "成功条件")]
+            sections.append("## 未決事項・合意記録\n\n"
+                            "Grillingでの決定：なし\n利用者合意日：2026-01-01\n")
+            requirements.write_text("\n".join(sections))
+
+            def verify():
+                return subprocess.run(["./harness/verify.sh", "ci"], cwd=root,
+                                      capture_output=True, text=True)
+
+            passed = verify()
+            self.assertEqual(passed.returncode, 0, passed.stderr)
+            # 目次がある導入先では、仕様の検査が実際に走る。
+            (root / "docs/specs/unlisted.md").write_text("# 未掲載\n")
+            failed = verify()
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn("spec-lifecycle.py", failed.stderr)
+            self.assertIn("未掲載", failed.stderr)
+
     def test_blocked_index_stops_before_writing(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
