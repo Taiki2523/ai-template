@@ -81,6 +81,20 @@ class InstallTest(unittest.TestCase):
                     self.assertEqual((root / policy).read_text(), "own")
                 project.run("verify", root)
 
+    def test_security_checks_are_added_without_duplicating_dependabot(self):
+        for own in (False, True):
+            with self.subTest(own=own), tempfile.TemporaryDirectory() as temp:
+                root, stage = Path(temp, "root"), Path(temp, "stage")
+                root.mkdir()
+                make_stage(stage)
+                if own:
+                    (root / ".github").mkdir()
+                    (root / ".github/dependabot.yaml").write_text("own")
+                project.run("apply", root, stage, security=True)
+                for name in ("dependency-review", "secret-scan"):
+                    self.assertTrue((root / f".github/workflows/{name}.yml").is_file())
+                self.assertEqual((root / ".github/dependabot.yml").exists(), not own)
+
     def test_installed_harness_runs_in_ci_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             root, stage = Path(temp, "root"), Path(temp, "stage")

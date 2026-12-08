@@ -21,7 +21,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
    ```
 
 3. CHANGELOG で、現在の版より後の「導入先の作業」を確認する。
-4. 導入先で作業ブランチを作り、対象ルートで `python3 <ai-template>/skills/ai-template-setup/scripts/project.py plan` を実行する。追加される内容を確認してから `apply` に替える。更新では `--record-version` を付けない。CI の workflow を追加する場合は `--ci`、`SECURITY.md` と脆弱性の Issue テンプレートを追加する場合は `--security` を、`plan` と `apply` に付ける。
+4. 導入先で作業ブランチを作り、対象ルートで `python3 <ai-template>/skills/ai-template-setup/scripts/project.py plan` を実行する。追加される内容を確認してから `apply` に替える。更新では `--record-version` を付けない。CI の workflow を追加する場合は `--ci`、`SECURITY.md`、Issue テンプレート、依存と Secrets の検査を追加する場合は `--security` を、`plan` と `apply` に付ける。
 
    `不足: .claude/skills/speckit-…` などで失敗する場合（Claude Code の統合がない旧構成など）は、[setup の Skill](skills/ai-template-setup/SKILL.md) の手順2で一時ディレクトリに生成し、`plan` と `apply` の両方に `--stage "$STAGE"` を付ける。
 5. 変更されたファイルを手で取り込む。ai-template で次の差分を確認する。
@@ -38,7 +38,7 @@ setup を再適用しても、導入済みのファイルは上書きされま�
    | `required-checks` と `harness/checks` の両方 | `harness/checks`（導入先独自の行は残して統合する） |
    | `harness/` のその他のファイル | `harness/` の同名ファイル |
    | `workflows/` | `.github/workflows/` の同名ファイル（追加した場合のみ） |
-   | `security/` | `SECURITY.md`、`.github/ISSUE_TEMPLATE/vulnerability.md`（追加した場合のみ） |
+   | `security/` | `SECURITY.md`、`.github/ISSUE_TEMPLATE/vulnerability.md`、`.github/dependabot.yml`、`.github/workflows/` の同名ファイル（追加した場合のみ） |
    | `skills/<名前>/`（`SKILL.template.md` は `SKILL.md`） | `.agents/skills/<名前>/` |
 
    導入先で独自に変えた内容は残す。

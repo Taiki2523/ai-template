@@ -5,11 +5,12 @@
 - GitHub Actions で Git 運用の検査と `./harness/verify.sh ci` を実行する workflow の雛形を追加。`project.py` の `--ci` を指定した場合だけ配る
 - 脆弱性対応の `vulnerability-response` Skill と、`AGENTS.md` の「脆弱性対応」の節を追加
 - `SECURITY.md` と脆弱性の Issue テンプレートを追加。`project.py` の `--security` を指定した場合だけ配る
+- `--security` で、dependency review（公開）と Gitleaks（非公開）の workflow、`dependabot.yml` も配る
 
 ### 導入先の作業
 
 - `project.py apply` で `vulnerability-response` Skill を追加し、`AGENTS.md` に「脆弱性対応」の節を追記する
-- 任意: `project.py apply --security` で `SECURITY.md` と Issue テンプレートを追加する。非公開リポジトリでは `SECURITY.md` を削除する。公開リポジトリで置く場合は、Private vulnerability reporting の有効化が必要（有効にしない場合は `SECURITY.md` を削除するか、別の非公開の連絡先に書き換える）
+- 任意: `project.py apply --security` で `SECURITY.md`、Issue テンプレート、検査の workflow、`dependabot.yml` を追加する。`dependabot.yml` に使っている ecosystem を書き足し、同じ検査をする既存の workflow があれば重複する分を削除する。非公開では Gitleaks が Actions の利用時間を消費する。非公開リポジトリでは `SECURITY.md` を削除する。公開リポジトリで置く場合は、Private vulnerability reporting の有効化が必要（有効にしない場合は `SECURITY.md` を削除するか、別の非公開の連絡先に書き換える）
 - 任意: 検出機能の有効化とラベルの作成（Skill の `references/settings.md`）
 
 次は CI を使う場合だけ行う。
