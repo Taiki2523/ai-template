@@ -66,7 +66,7 @@ def needs_git_init(root):
     return True
 
 
-def run(mode, root, stage=None, record_version=False):
+def run(mode, root, stage=None, record_version=False, ci=False):
     initialize = needs_git_init(root)
     if initialize:
         if mode == "verify":
@@ -130,6 +130,16 @@ def run(mode, root, stage=None, record_version=False):
                 raise ValueError(f"配置先が競合: {rel}")
         missing.append((assets / index, root / index))
         print(f"不足: {index}")
+    # CI は希望された場合だけ配る。既存の workflow は保持する。
+    if ci:
+        rel = Path(".github/workflows/harness-verify.yml")
+        for part in (rel, *rel.parents):
+            path = safe_path(root, part)
+            if path.exists() and (not path.is_file() if part == rel else not path.is_dir()):
+                raise ValueError(f"配置先が競合: {part}")
+        if not (root / rel).exists():
+            missing.append((assets / "workflows" / rel.name, root / rel))
+            print(f"不足: {rel}")
     options = safe_path(root, Path(".specify/init-options.json"))
     if options.is_file():
         timestamp = json.loads(options.read_text()).get("feature_numbering") == "timestamp"
@@ -230,8 +240,9 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=["plan", "apply", "verify"])
     parser.add_argument("--stage", type=Path)
     parser.add_argument("--record-version", action="store_true", help="初回導入で版を記録する")
+    parser.add_argument("--ci", action="store_true", help="GitHub Actions の workflow を追加する")
     args = parser.parse_args()
     try:
-        run(args.mode, Path.cwd(), args.stage, args.record_version)
+        run(args.mode, Path.cwd(), args.stage, args.record_version, args.ci)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

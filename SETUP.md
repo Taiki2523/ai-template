@@ -30,7 +30,7 @@ uvx --from 'git+https://github.com/github/spec-kit.git@980b3d027f4bd7958c35f97f6
 
 ## 3. 規約と手順を残す
 
-対象のAGENTS.mdには両エージェント共通の規約（変更後の検証入口、失敗時の報告方法、Git運用）を、CLAUDE.mdにはSpec Kitの手順とClaude・Codexの分担を記載する。雛形は skills/ai-template-setup/assets/rules/ を使う。同梱の grilling、project-orchestrator、spec-archive は .agents/skills/ に置き、.claude/skills/ から相対リンクする（雛形の SKILL.template.md は SKILL.md として配置する）。READMEには採用技術、セットアップの再実行方法、検証コマンド、後続の機能候補を記載する。CIを希望された場合は同じハーネスを呼ぶワークフローを作り、ローカル結果とGitHub上の実行結果を区別する。
+対象のAGENTS.mdには両エージェント共通の規約（変更後の検証入口、失敗時の報告方法、Git運用）を、CLAUDE.mdにはSpec Kitの手順とClaude・Codexの分担を記載する。雛形は skills/ai-template-setup/assets/rules/ を使う。同梱の grilling、project-orchestrator、spec-archive は .agents/skills/ に置き、.claude/skills/ から相対リンクする（雛形の SKILL.template.md は SKILL.md として配置する）。READMEには採用技術、セットアップの再実行方法、検証コマンド、後続の機能候補を記載する。CIを希望された場合は `project.py` の `plan` と `apply` に `--ci` を付け、同じハーネスを呼ぶ `.github/workflows/harness-verify.yml` を追加する。既定ブランチ名を確認し、必須コマンドが使う言語やツールの準備を書き足す。既存のCIがある場合は、重複する実行を確認してから追加する。ローカル結果とGitHub上の実行結果は区別する。
 
 初回導入では、取得した版の skills/ai-template-setup/assets/harness/ai-template-version を対象の harness/ に置く。導入済みの対象の版は [更新手順](UPDATE.md) で書き換える。
 

@@ -1,5 +1,18 @@
 # 変更履歴
 
+## 未リリース
+
+- GitHub Actions で Git 運用の検査と `./harness/verify.sh ci` を実行する workflow の雛形を追加。`project.py` の `--ci` を指定した場合だけ配る
+
+### 導入先の作業
+
+任意。CI を使う場合だけ行う。
+
+- `project.py apply --ci` で `.github/workflows/harness-verify.yml` を追加する
+- 既定ブランチが `main` でなければ直し、`harness/checks` の `shared:` と `ci:` の行が使う言語やツールの準備を書き足す
+- 同じ検査を実行する既存の workflow があれば、重複を確認する
+- 非公開リポジトリでは Actions の利用時間を消費する
+
 ## v0.2.2
 
 - アーカイブ後に無視ファイル（`__pycache__` など）だけが残った `specs/` のディレクトリで、検査が失敗しないようにする
