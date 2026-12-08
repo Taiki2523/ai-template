@@ -194,14 +194,15 @@ def run(mode, root, stage=None, record_version=False):
                 raise ValueError("git init 後に作業ツリーを確認できません")
         for source, dest in missing:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            with dest.open("xb") as output, source.open("rb") as data:
-                shutil.copyfileobj(data, output)
-            shutil.copymode(source, dest)
+            data = source.read_bytes()
             # 新しく生成する設定だけ、採番を timestamp にする。
             if dest == root / ".specify/init-options.json":
-                options = json.loads(dest.read_text())
+                options = json.loads(data)
                 options["feature_numbering"] = "timestamp"
-                dest.write_text(json.dumps(options, indent=2) + "\n")
+                data = (json.dumps(options, indent=2) + "\n").encode()
+            with dest.open("xb") as output:
+                output.write(data)
+            shutil.copymode(source, dest)
         for link, target in links:
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(target, target_is_directory=True)
