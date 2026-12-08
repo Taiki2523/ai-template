@@ -15,11 +15,21 @@ REFERENCE = re.compile(
     rf"(?<![\w./-])(?:\.{{1,2}}/|/)*(specs(?:-archive)?)/({FEATURE_NAME})"
     r'''(?=$|[\s/`'"<>|)\]}]|[.,:;!?](?![\w-]))'''
 )
-ARCHIVE_DIRECTORY_LINK = re.compile(
-    r"(?<!!)\[[^\]\n]*\]\(\s*(<?(?:\.{1,2}/|/)*specs-archive/?>?)\s*\)"
+MARKDOWN_LINK = re.compile(
+    r"(?<!!)\[[^\]\n]*\]\(\s*(<[^>\n]*>|[^)\n]+?)\s*\)"
 )
+ARCHIVE_DIRECTORY = re.compile(r"(?:\.{1,2}/|/)*specs-archive/?")
 TASK = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+\[([ xX])\](?=\s|$)", re.MULTILINE)
 EXCLUDED = {".agents", ".claude", ".specify", "specs-archive"}
+
+
+def link_destination(link):
+    destination = link[1]
+    if destination.startswith("<") and destination.endswith(">"):
+        destination = destination[1:-1]
+    if not re.match(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)", destination):
+        destination = unquote(destination)
+    return destination
 
 
 def feature_dirs(folder):
@@ -82,9 +92,16 @@ def check_references(active):
         except UnicodeError:
             continue
         for number, line in enumerate(content.splitlines(), 1):
-            for match in ARCHIVE_DIRECTORY_LINK.finditer(line):
-                yield f"{path}:{number}: アーカイブへの参照 ({match[1].strip('<>')})"
-            for match in REFERENCE.finditer(line):
+            parts = []
+            start = 0
+            for link in MARKDOWN_LINK.finditer(line):
+                destination = link_destination(link)
+                if ARCHIVE_DIRECTORY.fullmatch(destination):
+                    yield f"{path}:{number}: アーカイブへの参照 ({destination})"
+                parts.extend((line[start:link.start(1)], destination))
+                start = link.end(1)
+            parts.append(line[start:])
+            for match in REFERENCE.finditer("".join(parts)):
                 directory, feature = match.groups()
                 if directory == "specs-archive":
                     yield f"{path}:{number}: アーカイブへの参照 ({match[0]})"
@@ -110,10 +127,8 @@ def check_index(index):
             in_list = line == "## 領域の一覧"
         if in_list and line.startswith("|"):
             cell = line.split("|", 2)[1].strip()
-            link = re.fullmatch(r"\[[^\]]+\]\(([^)]+)\)", cell)
-            filename = (link[1] if link else cell).strip("`")
-            if link and not re.match(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)", filename):
-                filename = unquote(filename)
+            link = MARKDOWN_LINK.fullmatch(cell)
+            filename = (link_destination(link) if link else cell).strip("`")
             filename = filename.removeprefix("./")
             if filename.endswith(".md"):
                 listed.add(filename)

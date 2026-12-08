@@ -73,6 +73,28 @@ class SpecLifecycleTest(unittest.TestCase):
         self.write("docs/specs/literal%20name.md", "# 補足")
         self.check(0)
 
+    def test_references_decode_markdown_link_destinations(self):
+        self.migrate()
+        self.write("specs-archive/001-認証/spec.md", "# 認証")
+        self.write("docs/guide.md", "[記録](../specs-archive/001-%E8%AA%8D%E8%A8%BC/spec.md)\n"
+                   "[記録](<../specs-archive/001-認証/account settings.md>)\n"
+                   "[保管先](<../specs%2Darchive/>)\n")
+        self.write("example.py", 'archive = Path("specs-archive")\n')
+        self.assertEqual(self.check(1).splitlines(), [
+            "docs/guide.md:1: アーカイブへの参照 (../specs-archive/001-認証)",
+            "docs/guide.md:2: アーカイブへの参照 (../specs-archive/001-認証)",
+            "docs/guide.md:3: アーカイブへの参照 (../specs-archive/)",
+        ])
+
+    def test_index_accepts_angle_bracket_link_destinations(self):
+        self.migrate()
+        self.write("docs/specs/README.md", "## 領域の一覧\n"
+                   "| [設定](<./account settings.md>) | アカウント |\n"
+                   "| [認証](<./%E8%AA%8D%E8%A8%BC.md>) | ログイン |\n")
+        self.write("docs/specs/account settings.md", "# アカウント設定")
+        self.write("docs/specs/認証.md", "# 認証")
+        self.check(0)
+
     def test_all_failures_reported_in_one_run(self):
         self.migrate()
         self.write(".specify/init-options.json", '{"feature_numbering": "sequential"}')
