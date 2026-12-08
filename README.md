@@ -4,6 +4,8 @@
 
 初期化の成果物は、対象プロジェクトのSpec Kit、開発規約、検証ハーネス、検証結果、引き継ぎです。利用者が説明するアプリは、必要な環境と検証方法を選ぶための入力です。機能の実装は、初期化結果を渡し、利用者が次の開発タスクを依頼してから開始します。
 
+導入済みのプロジェクトを新しい版にする場合は [更新手順](UPDATE.md) を、版ごとの変更は [CHANGELOG](CHANGELOG.md) を参照してください。
+
 ## 開発の分担
 
 Claude Code を主担当とし、対話・仕様・設計・Git操作を担う。タスク分解、実装、レビューは Codex に任せて Claude のトークンを節約する。分担の詳細は [CLAUDE.md の雛形](skills/ai-template-setup/assets/rules/CLAUDE.md)、両者の共通規約は [AGENTS.md の雛形](skills/ai-template-setup/assets/rules/AGENTS.md) を参照。

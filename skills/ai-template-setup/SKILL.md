@@ -22,4 +22,6 @@ Git 運用の必須検査は harness/git-policy.py の changes と protection。
 
 プロジェクト開始時はルートの 要件定義書.md を所定の7節で記入し、`/grilling`（Codex では `$grilling`）で壁打ちする。利用者が内容に合意した後に決定事項と合意日を記録し、`python3 harness/requirements.py` が通ってから機能仕様の作成に進む。 雛形は ai-template-setup の assets/要件定義書.md を使う。
 
+導入済みの版は harness/ai-template-version に記録する。版を上げる場合は ai-template の UPDATE.md の手順に従う。
+
 旧版の規約が導入済みの対象では、再適用の前に差分を示して合意を得る。AGENTS.md の Spec Kit の使い分け・引き継ぎ・承認1件以上の記述は新しい「共通ルール」と CLAUDE.md に置き換える。harness/git-policy.py と harness/github-protection.md は既存版が保持されるため、同梱の assets/harness の版との差分を確認して更新する。

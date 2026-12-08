@@ -24,6 +24,8 @@ class InstallTest(unittest.TestCase):
                 self.assertFalse((root / ".specify").exists())
                 project.run("apply", root, stage)
                 rules = (root / "AGENTS.md").read_bytes()
+                version = root / "harness/ai-template-version"
+                self.assertTrue(version.is_file())
                 if existing:
                     self.assertTrue(rules.startswith(b"existing\n"))
                 claude = (root / "CLAUDE.md").read_text()
@@ -37,6 +39,11 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual((root / "AGENTS.md").read_bytes(), rules)
                 self.assertEqual((root / "harness/checks").read_bytes(), checks)
                 self.assertEqual((root / "CLAUDE.md").read_text(), claude + "利用者の追記\n")
+                project.run("verify", root)
+                # 版の記録がない導入済みの対象には、再適用で版を書き込まない。
+                version.unlink()
+                project.run("apply", root, stage)
+                self.assertFalse(version.exists())
                 project.run("verify", root)
                 (root / project.REQUIRED[0]).unlink()
                 with self.assertRaises(ValueError):
