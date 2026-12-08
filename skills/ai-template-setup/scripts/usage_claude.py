@@ -59,8 +59,8 @@ def collect(logs, projects, since, until):
                     responses[key] = (kind, path.stem, counts)
         except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError):
             # 開始ディレクトリを読む前に壊れた場合も、更新時刻が範囲内なら黙って除かない。
-            if selected or path.stat().st_mtime >= since.timestamp() and any(
-                    parts[0] == name or parts[0].startswith(name + "-") for name in names):
+            if path.stat().st_mtime >= since.timestamp() and (selected or any(
+                    parts[0] == name or parts[0].startswith(name + "-") for name in names)):
                 broken.add((kind, path.stem))
     sessions = {"main": set(), "subagent": set()}
     for kind, session, counts in responses.values():
