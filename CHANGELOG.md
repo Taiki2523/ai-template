@@ -11,7 +11,7 @@
 
 ### 導入先の作業
 
-- `.agents/skills/project-orchestrator/SKILL.md` に追記の2文を取り込み、`harness/ai-template-version` を `0.3.0` にする
+- `.agents/skills/project-orchestrator/SKILL.md` に追記の2文を取り込む
 - 計測スクリプトは `ai-template-setup` Skill の同梱物で、導入先の変更は不要（Skill を入れ直す）
 - `project.py apply` で `vulnerability-response` Skill を追加し、`AGENTS.md` に「脆弱性対応」の節を追記し、Spec Kit の行に脆弱性の修正の扱いを書き足す
 - 憲章（`.specify/memory/constitution.md`）が変更すべてに Spec Kit を求めている場合は、脆弱性対応の例外を加えるか、脆弱性の修正でも Spec Kit を使うかを利用者に確認する。
@@ -26,6 +26,8 @@
 - `.claude/`、`.agents/`、`.specify/` の必須ファイルが `.gitignore` の対象でないことを確認する
 - 同じ検査を実行する既存の workflow があれば、重複を確認する
 - 非公開リポジトリでは Actions の利用時間を消費する
+
+最後に `harness/ai-template-version` を `0.3.0` にする。
 
 ## v0.2.2
 

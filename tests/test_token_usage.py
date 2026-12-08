@@ -74,6 +74,45 @@ class TokenUsageTest(unittest.TestCase):
         self.assertEqual((both["claude_main"]["output"], both["codex"]["sessions"]), (104, 3))
         self.assertNotIn("秘密", token_usage.text(rows) + json.dumps(rows, ensure_ascii=False))
 
+    def test_claude_selects_sessions_by_start_directory(self):
+        outside = self.root / "elsewhere"
+        self.write("claude/p/s1.jsonl", [self.claude("a", 2), self.claude("b", 3, cwd=outside)])
+        self.write("claude/p/s1/subagents/workflows/w/agent-1.jsonl", [self.claude("c", 7, cwd=outside)])
+        self.write("claude/q/s2.jsonl", [self.claude("d", 50, cwd=outside), self.claude("e", 50)])
+        rows = self.report()
+        self.assertEqual((rows["claude_main"]["output"], rows["claude_main"]["sessions"]), (5, 1))
+        self.assertEqual(rows["claude_subagent"]["output"], 7)
+
+    def test_claude_unknown_shape_is_unmeasured(self):
+        renamed = self.claude("a", 1) | {"type": "reply"}
+        self.write("claude/p/s1.jsonl", [{"type": "user", "cwd": str(self.project)}, renamed])
+        no_cwd = self.claude("b", 1)
+        del no_cwd["cwd"]
+        name = "".join(c if c.isascii() and c.isalnum() else "-" for c in str(self.project))
+        self.write(f"claude/{name}/s2.jsonl", [no_cwd])
+        self.assertEqual(self.report()["claude_main"]["unmeasured"], 2)
+
+    def test_forked_history_is_not_counted_twice(self):
+        self.write("codex/rollout-root.jsonl", [self.meta("root"), self.count(1, 2), self.count(2, 5, 3)])
+        child = self.meta("child", parent="root")
+        child["payload"]["forked_from_id"] = "root"
+        self.write("codex/rollout-child.jsonl",
+                   [child, self.count(3, 2), self.count(3, 5, 3), self.count(4, 9, 4)])
+        self.assertEqual(self.report()["codex"]["output"], 9)
+        orphan = self.meta("orphan")
+        orphan["payload"]["forked_from_id"] = "gone"
+        self.write("codex/rollout-orphan.jsonl", [orphan, self.count(3, 2)])
+        self.assertEqual(self.report()["codex"]["unmeasured"], 1)
+
+    def test_only_review_parents_may_lack_usage(self):
+        for ident, source in (("review", {"subagent": "review"}), ("other", {"subagent": "x"})):
+            self.write(f"codex/rollout-{ident}.jsonl",
+                       [self.meta(ident), {"type": "x", "timestamp": stamp(1)}])
+            child = self.meta(ident + "-child", parent=ident)
+            child["payload"]["source"] = source
+            self.write(f"codex/rollout-{ident}-child.jsonl", [child, self.count(2, 1)])
+        self.assertEqual(self.report()["codex"]["unmeasured"], 1)
+
     def test_window_difference_and_partial_last_line(self):
         before = self.count(0, 5) | {"timestamp": "2026-01-01T09:00:00Z"}
         self.write("codex/rollout-a.jsonl", [self.meta("a"), before, self.count(3, 8, 3)], tail='{"type"')

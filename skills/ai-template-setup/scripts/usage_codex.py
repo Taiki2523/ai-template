@@ -25,7 +25,8 @@ def session_index(logs):
             meta = first["payload"]
             session = sessions.setdefault(meta["id"], {
                 "paths": [], "parent": None, "cwd": meta.get("cwd"),
-                "created": parse_time(first["timestamp"])})
+                "created": parse_time(first["timestamp"]), "fork": meta.get("forked_from_id"),
+                "review": isinstance(meta.get("source"), dict) and meta["source"].get("subagent") == "review"})
             session["paths"].append(path)
             session["parent"] = session["parent"] or parent_of(meta)
         except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError):
@@ -62,6 +63,20 @@ def read_events(paths):
     return ordered, latest
 
 
+def inherited(events, session, sessions):
+    """Return the parent's counters copied into a forked session's log."""
+    if not session["fork"]:
+        return ZERO
+    # 親のログがなければ複製分を区別できないので、KeyError で未計測にする。
+    parent, _ = read_events(sessions[session["fork"]]["paths"])
+    copied = ZERO
+    for (_, mine), (_, theirs) in zip(events, parent):
+        if mine != theirs:
+            break
+        copied = mine
+    return copied
+
+
 def at(events, boundary):
     return next((counts for moment, counts in reversed(events) if moment <= boundary), ZERO)
 
@@ -76,13 +91,14 @@ def collect(logs, projects, since, until):
         if not children:
             break
         selected |= children
-    parents = {sessions[key]["parent"] for key in selected}
+    reviewed = {sessions[key]["parent"] for key in selected if sessions[key]["review"]}
     for key in selected:
         session = sessions[key]
         if session["created"] > until:
             continue
         try:
             events, latest = read_events(session["paths"])
+            base = inherited(events, session, sessions)
         except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError):
             if any(p.stat().st_mtime >= since.timestamp() for p in session["paths"]):
                 row["unmeasured"] += 1
@@ -90,10 +106,11 @@ def collect(logs, projects, since, until):
         if latest is None or latest < since:
             continue
         if not events:
-            # 子に使用量を記録する親（レビューなど）は、記録がなくてよい。
-            row["unmeasured"] += key not in parents
+            # 使用量を子に記録するレビューの親は、記録がなくてよい。
+            row["unmeasured"] += key not in reviewed
             continue
-        delta = tuple(b - a for a, b in zip(at(events, since), at(events, until)))
+        delta = tuple(max(end, copied) - max(start, copied)
+                      for start, end, copied in zip(at(events, since), at(events, until), base))
         if delta == ZERO:
             continue
         used, cached, output, total = delta
