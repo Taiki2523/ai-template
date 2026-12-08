@@ -23,6 +23,7 @@ class InstallTest(unittest.TestCase):
                     # 独自の checks があっても、初回導入なら版を記録する。
                     (root / "harness").mkdir()
                     (root / "harness/checks").write_text("true\n")
+                    (root / "harness/git-policy.py").write_text("custom")
                 project.run("plan", root, stage)
                 self.assertFalse((root / ".specify").exists())
                 project.run("apply", root, stage)

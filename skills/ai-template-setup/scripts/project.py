@@ -102,8 +102,8 @@ def run(mode, root, stage=None):
             print(f"不足: {rel}")
     # 版の記録は新規導入だけで置く。導入済みの対象は UPDATE.md の手順で記録する。
     version = Path("harness/ai-template-version")
-    installed = any(safe_path(root, Path("harness") / name).exists()
-                    for name in ("git-policy.py", "requirements.py"))
+    # 同名の独自ファイルがあり得るため、テンプレート固有の必須コマンドで判定する。
+    installed = "python3 harness/git-policy.py changes" in configured
     if not installed and not safe_path(root, version).exists():
         missing.append((assets / version, root / version))
         print(f"不足: {version}")
