@@ -73,6 +73,9 @@ class InstallTest(unittest.TestCase):
                 self.assertTrue((skill / "references/settings.md").is_file())
                 project.run("apply", root, security=True)
                 self.assertTrue(template.is_file())
+                template.write_text("edited")
+                project.run("apply", root, security=True)
+                self.assertEqual(template.read_text(), "edited")
                 self.assertEqual((root / "SECURITY.md").exists(), policy in (None, "SECURITY.md"))
                 if policy:
                     self.assertEqual((root / policy).read_text(), "own")

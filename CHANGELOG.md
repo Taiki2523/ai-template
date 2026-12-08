@@ -9,7 +9,7 @@
 ### 導入先の作業
 
 - `project.py apply` で `vulnerability-response` Skill を追加し、`AGENTS.md` に「脆弱性対応」の節を追記する
-- 任意: `project.py apply --security` で `SECURITY.md` と Issue テンプレートを追加する。非公開リポジトリでは `SECURITY.md` を削除する
+- 任意: `project.py apply --security` で `SECURITY.md` と Issue テンプレートを追加する。非公開リポジトリでは `SECURITY.md` を削除する。公開リポジトリで置く場合は、Private vulnerability reporting の有効化が必要（有効にしない場合は `SECURITY.md` を削除するか、別の非公開の連絡先に書き換える）
 - 任意: 検出機能の有効化とラベルの作成（Skill の `references/settings.md`）
 
 次は CI を使う場合だけ行う。
