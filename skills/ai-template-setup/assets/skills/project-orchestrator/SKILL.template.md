@@ -9,7 +9,7 @@ Use Codex collaboration tools to divide substantial work while keeping one root 
 
 ## Choose an Execution Mode
 
-Follow the user's execution instructions and all repository gates. Capture the initial Git state before edits. Pick one mode for the work and revisit it when the assumptions change.
+Follow the user's execution instructions and all repository gates. Capture the initial Git state before edits. Before starting, confirm the prerequisites the work and its checks need, such as Docker, network access and runtime tools. Run small related commands together where reasonable. Pick one mode for the work and revisit it when the assumptions change.
 
 | Mode | Choose when | Work and completion evidence |
 | --- | --- | --- |

@@ -35,3 +35,13 @@ Git 運用の必須検証には Python 3.9 以上、GitHub.com の origin、認�
 `docs/specs/README.md` がある導入先では、完了・中止した Feature の整理に同梱の `spec-archive` Skill を使います。`python3 harness/spec-lifecycle.py` は永続仕様と Feature の整合性を検査します。
 
 同梱の grilling は Matt Pocock 氏の MIT ライセンスのスキルです（[LICENSE](skills/ai-template-setup/assets/skills/grilling/LICENSE)）。
+
+## トークン使用量を調べる（任意）
+
+Claude と Codex の分担が Claude のトークン節約になっているかを確かめるためのスクリプトです。ローカルのログを読むだけで、書き込みや送信はせず、会話の内容は出力しません。通常の開発や検証には組み込まれません。
+
+```sh
+python3 ~/.claude/skills/ai-template-setup/scripts/token_usage.py --project . --since 2026-12-08T09:00
+```
+
+`--until` で終了時刻、`--json` で JSON 出力を指定します。対象は、指定したディレクトリ（配下の worktree を含む）で開始したセッションと、その子セッションです。ログに記録された応答の分だけを数えます。時刻帯を省くとローカル時刻になり、`--until` に日付だけを指定するとその日の 0 時までです。別のプロジェクトのセッションから作業した場合は、`--project` を複数指定してください。取得できない値は「未計測」と表示します。ログの形式は各ツールの内部仕様で、版が変わると未計測になることがあります。
