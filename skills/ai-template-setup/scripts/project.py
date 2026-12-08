@@ -24,7 +24,13 @@ BUNDLED = ("grilling", "project-orchestrator", "spec-archive", "vulnerability-re
 # 希望された場合だけ配るファイル: 配置先と assets 内の元
 CI_FILES = {".github/workflows/harness-verify.yml": "workflows/harness-verify.yml"}
 SECURITY_FILES = {"SECURITY.md": "security/SECURITY.md",
-                  ".github/ISSUE_TEMPLATE/vulnerability.md": "security/vulnerability.md"}
+                  ".github/ISSUE_TEMPLATE/vulnerability.md": "security/vulnerability.md",
+                  ".github/workflows/dependency-review.yml": "security/dependency-review.yml",
+                  ".github/workflows/secret-scan.yml": "security/secret-scan.yml",
+                  ".github/dependabot.yml": "security/dependabot.yml"}
+# GitHub が同じ役割で読む別の場所。いずれかがあれば重ねて置かない。
+ALTERNATIVES = {"SECURITY.md": (".github/SECURITY.md", "docs/SECURITY.md"),
+                ".github/dependabot.yml": (".github/dependabot.yaml",)}
 REQUIRED = [Path(".specify/memory/constitution.md")] + [
     Path(f"{agent}/skills/speckit-{name}/SKILL.md")
     for agent in AGENTS
@@ -138,8 +144,7 @@ def run(mode, root, stage=None, record_version=False, ci=False, security=False):
     optional = {**(CI_FILES if ci else {}), **(SECURITY_FILES if security else {})}
     for name, origin in optional.items():
         rel = Path(name)
-        # GitHub は .github/ と docs/ の SECURITY.md も使うため、重ねて置かない。
-        if name == "SECURITY.md" and any((root / d / name).is_file() for d in (".github", "docs")):
+        if any((root / other).is_file() for other in ALTERNATIVES.get(name, ())):
             continue
         for part in (rel, *rel.parents):
             path = safe_path(root, part)
@@ -249,7 +254,7 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path)
     parser.add_argument("--record-version", action="store_true", help="初回導入で版を記録する")
     parser.add_argument("--ci", action="store_true", help="GitHub Actions の workflow を追加する")
-    parser.add_argument("--security", action="store_true", help="SECURITY.md と脆弱性の Issue テンプレートを追加する")
+    parser.add_argument("--security", action="store_true", help="SECURITY.md、Issue テンプレート、依存と Secrets の検査を追加する")
     args = parser.parse_args()
     try:
         run(args.mode, Path.cwd(), args.stage, args.record_version, args.ci, args.security)

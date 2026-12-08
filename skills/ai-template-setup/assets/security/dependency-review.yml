@@ -1,0 +1,24 @@
+name: dependency-review
+
+# PR で追加される依存の脆弱性を調べる。既存の依存は Dependabot alerts で扱う。
+# dependency graph の有効化が必要。
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    # 非公開リポジトリでは GitHub Code Security（有料）が必要。契約がある場合は if を削除する。
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # 例外は allow-ghsas に指定し、理由、承認者、期限をコメントに書く。
