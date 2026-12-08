@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   unittest:
-    runs-on: ubuntu-latest
+    # ubuntu-26.04 には Python 3.9 の配布がない。
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
