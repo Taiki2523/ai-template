@@ -37,6 +37,19 @@ class SpecLifecycleTest(unittest.TestCase):
         self.write(".specify/init-options.json", '{"feature_numbering": "timestamp"}')
         self.write("docs/specs/README.md", "## 領域の一覧\n\n| 文書 | 扱う範囲 |\n|---|---|\n")
 
+    def test_directory_with_only_ignored_files_is_not_a_feature(self):
+        self.migrate()
+        self.write(".gitignore", "__pycache__/\n")
+        self.write("specs-archive/001-old/spec.md", "old\n")
+        self.write("specs/001-old/__pycache__/tool.pyc", "cache")
+        self.check(0)
+        # 残骸のディレクトリへの参照は、存在しない Feature として扱う。
+        self.write("notes.md", "specs/001-old\n")
+        self.assertIn("存在しない Feature", self.check(1))
+        (self.root / "notes.md").unlink()
+        self.write("specs/001-old/spec.md", "new\n")
+        self.assertIn("二重配置", self.check(1))
+
     def test_unmigrated_succeeds_without_git_or_options(self):
         self.write(".specify/feature.json", "{")
         self.assertIn("未移行", self.check(0))
