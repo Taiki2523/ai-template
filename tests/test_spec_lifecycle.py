@@ -54,6 +54,25 @@ class SpecLifecycleTest(unittest.TestCase):
                    "specs/not-a-feature/\n")
         self.check(0)
 
+    def test_archive_directory_links_are_reported(self):
+        self.migrate()
+        self.write("docs/guide.md", "保管先は `specs-archive/` です。\n"
+                   "[保管先](../specs-archive/)\n"
+                   "[保管先](/specs-archive)\n")
+        self.assertEqual(self.check(1).splitlines(), [
+            "docs/guide.md:2: アーカイブへの参照 (../specs-archive/)",
+            "docs/guide.md:3: アーカイブへの参照 (/specs-archive)",
+        ])
+
+    def test_index_decodes_local_link_destinations(self):
+        self.migrate()
+        self.write("docs/specs/README.md", "## 領域の一覧\n"
+                   "| [アカウント](./account%20settings.md) | 設定 |\n"
+                   "| `literal%20name.md` | 補足 |\n")
+        self.write("docs/specs/account settings.md", "# アカウント設定")
+        self.write("docs/specs/literal%20name.md", "# 補足")
+        self.check(0)
+
     def test_all_failures_reported_in_one_run(self):
         self.migrate()
         self.write(".specify/init-options.json", '{"feature_numbering": "sequential"}')

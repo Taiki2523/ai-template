@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from urllib.parse import unquote
 
 
 FEATURE_NAME = r"(?:[0-9]{8}-[0-9]{6}|[0-9]{3,})-[\w-]+"
@@ -13,6 +14,9 @@ FEATURE = re.compile(FEATURE_NAME)
 REFERENCE = re.compile(
     rf"(?<![\w./-])(?:\.{{1,2}}/|/)*(specs(?:-archive)?)/({FEATURE_NAME})"
     r'''(?=$|[\s/`'"<>|)\]}]|[.,:;!?](?![\w-]))'''
+)
+ARCHIVE_DIRECTORY_LINK = re.compile(
+    r"(?<!!)\[[^\]\n]*\]\(\s*(<?(?:\.{1,2}/|/)*specs-archive/?>?)\s*\)"
 )
 TASK = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+\[([ xX])\](?=\s|$)", re.MULTILINE)
 EXCLUDED = {".agents", ".claude", ".specify", "specs-archive"}
@@ -78,6 +82,8 @@ def check_references(active):
         except UnicodeError:
             continue
         for number, line in enumerate(content.splitlines(), 1):
+            for match in ARCHIVE_DIRECTORY_LINK.finditer(line):
+                yield f"{path}:{number}: アーカイブへの参照 ({match[1].strip('<>')})"
             for match in REFERENCE.finditer(line):
                 directory, feature = match.groups()
                 if directory == "specs-archive":
@@ -105,7 +111,10 @@ def check_index(index):
         if in_list and line.startswith("|"):
             cell = line.split("|", 2)[1].strip()
             link = re.fullmatch(r"\[[^\]]+\]\(([^)]+)\)", cell)
-            filename = (link[1] if link else cell).strip("`").removeprefix("./")
+            filename = (link[1] if link else cell).strip("`")
+            if link and not re.match(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)", filename):
+                filename = unquote(filename)
+            filename = filename.removeprefix("./")
             if filename.endswith(".md"):
                 listed.add(filename)
     for name in sorted(documents - listed):
